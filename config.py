@@ -69,10 +69,10 @@ def unsafe_settings():
 
 
 # ============ ২. ব্র্যান্ড ============
-BRAND = _e("BRAND", "Dev Community")
+BRAND = _e("BRAND", "A9X VAULT")
 TAGLINE = _e("TAGLINE", "Share. Build. Trade files.")
 WELCOME_TEXT = (
-    "<b>DEV COMMUNITY</b>\n"
+    "<b>A9X VAULT</b>\n"
     "<i>Share · Build · Trade</i>\n\n"
     "স্বাগতম, <b>{name}</b>!\n\n"
     "🛒 <b>MARKET</b> › Developer files কিনুন ও বিক্রি করুন\n"
@@ -133,4 +133,99 @@ BACKUP_UPLOAD_MB = _i("BACKUP_UPLOAD_MB", 150)             # রিস্টো�
 DATA_DIR = _e("DATA_DIR", _e("RAILWAY_VOLUME_MOUNT_PATH", BASE_DIR))
 DB_PATH = os.path.join(DATA_DIR, "data.sqlite3")
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
-DEV_MODE = _e("DEV_MODE", "") == "1"                       # শুধু নিজের পিসিতে টেস্টের জন্য। হোস্টিংয়ে কখনো নয়!
+A9X_MODE = _e("A9X_MODE", "") == "1"                       # শুধু নিজের পিসিতে টেস্টের জন্য। হোস্টিংয়ে কখনো নয়!
+
+
+# ============ ৬. অ্যাডমিন প্যানেল (বটের ভিতর) থেকে বদলানো যায় এমন সেটিংস ============
+# এখানে যেগুলো আছে সেগুলো বটের Admin → Settings থেকে বদলানো যায়। বদলালে সাথে সাথে কাজ করে, রিস্টার্ট লাগে না।
+# (টোকেন/পাসওয়ার্ড/ADMIN_IDS নিরাপত্তার জন্য শুধু .env থেকে বদলায়।)
+import json as _json
+
+EDITABLE = [
+    # (key, type, label, group)
+    ("BRAND", "str", "Brand name", "Brand"),
+    ("TAGLINE", "str", "Tagline", "Brand"),
+    ("SUPPORT_USERNAME", "str", "Support username (no @)", "Brand"),
+    ("WELCOME_TEXT", "text", "Welcome message — {name} = user's name, HTML allowed", "Brand"),
+    ("DAILY_BONUS", "int", "Daily bonus (credits)", "Earning"),
+    ("REFERRAL_CREDITS", "int", "Referral reward (credits)", "Earning"),
+    ("REFERRAL_SLOTS", "int", "Referral reward (slots)", "Earning"),
+    ("CHANNEL_JOIN_REWARD", "int", "Channel join reward (credits)", "Earning"),
+    ("AD_URL", "str", "Ad link (empty = ads off)", "Earning"),
+    ("AD_REWARD", "int", "Ad reward (credits)", "Earning"),
+    ("AD_DAILY_MAX", "int", "Max ads per user per day", "Earning"),
+    ("AD_WAIT_SECONDS", "int", "Ad wait time (seconds)", "Earning"),
+    ("STREAK_BONUS", "json", 'Streak bonus — JSON, e.g. {"3": 2, "7": 5}', "Earning"),
+    ("SELLER_FEE_STARS", "int", "Seller fee (Stars)", "Money"),
+    ("EXCHANGE_CREDITS_PER_STAR", "int", "Credits per 1 Star (exchange)", "Money"),
+    ("WITHDRAW_FEE_PERCENT", "int", "Withdraw fee (%)", "Money"),
+    ("WITHDRAW_MIN_STARS", "int", "Minimum withdraw (Stars)", "Money"),
+    ("ENABLE_SELL_STARS", "bool", "“Sell your Stars” enabled", "Money"),
+    ("STARS_PER_USD", "int", "Stars per 1 USD", "Money"),
+    ("BDT_PER_USD", "int", "BDT per 1 USD", "Money"),
+    ("PACKAGES", "json", 'Credit packages — JSON list: [{"credits":100,"bonus":0,"stars":154}]', "Money"),
+    ("SELL_STARS_OPTIONS", "json", "Sell-Stars amounts — JSON list: [120, 240, 600]", "Money"),
+    ("MAX_FILE_MB", "int", "Max upload size (MB)", "Files"),
+]
+EDIT_TYPE = {k: t for k, t, _, _ in EDITABLE}
+DEFAULTS = {k: globals()[k] for k, _, _, _ in EDITABLE}
+_LIMITS = {"EXCHANGE_CREDITS_PER_STAR": (1, 10 ** 6), "WITHDRAW_FEE_PERCENT": (0, 90), "STARS_PER_USD": (1, 10 ** 6),
+           "BDT_PER_USD": (1, 10 ** 6), "MAX_FILE_MB": (1, 500), "AD_WAIT_SECONDS": (0, 600)}
+
+
+def parse_setting(key, raw):
+    """অ্যাডমিনের লেখা মান যাচাই করে সঠিক টাইপে ফেরত দেয়। ভুল হলে ValueError।"""
+    typ = EDIT_TYPE[key]
+    if typ == "int":
+        v = int(float(str(raw).strip()))
+        lo, hi = _LIMITS.get(key, (0, 10 ** 9))
+        if not lo <= v <= hi:
+            raise ValueError(f"{key} must be between {lo} and {hi}")
+        return v
+    if typ == "bool":
+        return str(raw).strip().lower() in ("1", "true", "yes", "on")
+    if typ == "str":
+        v = str(raw).strip()
+        return v.lstrip("@") if key == "SUPPORT_USERNAME" else v
+    if typ == "text":
+        v = str(raw).strip()
+        v.format(name="x")  # {name} ছাড়া অন্য {} থাকলে এখানেই ধরা পড়বে
+        return v
+    data = _json.loads(raw)
+    if key == "PACKAGES":
+        if not isinstance(data, list) or not 1 <= len(data) <= 8:
+            raise ValueError("PACKAGES must be a list of 1–8 items")
+        return [{"credits": int(p["credits"]), "bonus": int(p.get("bonus", 0)), "stars": int(p["stars"])} for p in data]
+    if key == "SELL_STARS_OPTIONS":
+        if not isinstance(data, list) or not data:
+            raise ValueError("SELL_STARS_OPTIONS must be a non-empty list of numbers")
+        return [int(x) for x in data]
+    if key == "STREAK_BONUS":
+        if not isinstance(data, dict):
+            raise ValueError("STREAK_BONUS must be an object like {\"3\": 2}")
+        return {int(k): int(v) for k, v in data.items()}
+    return data
+
+
+def setting_text(key):
+    """ফর্মে দেখানোর জন্য বর্তমান মান (টেক্সট)।"""
+    v = globals()[key]
+    typ = EDIT_TYPE[key]
+    if typ == "bool":
+        return "1" if v else "0"
+    if typ == "json":
+        return _json.dumps(v, ensure_ascii=False)
+    return str(v)
+
+
+def apply_overrides(saved):
+    """ডিফল্টে ফিরে গিয়ে ডাটাবেসে সেভ করা মানগুলো বসায়।"""
+    g = globals()
+    for k, v in DEFAULTS.items():
+        g[k] = v
+    for k, raw in saved.items():
+        if k in EDIT_TYPE:
+            try:
+                g[k] = parse_setting(k, raw)
+            except Exception:
+                pass
