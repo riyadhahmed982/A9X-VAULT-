@@ -16,7 +16,7 @@ import config
 import db
 import tg
 
-FORMAT = "devbot-backup"
+FORMAT = "a9xbot-backup"
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,118}\.json$")
 _lock = threading.Lock()
 _last_check = 0.0
