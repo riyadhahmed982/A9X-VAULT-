@@ -55,6 +55,17 @@ def open_kb(text="Open"):
     return {"inline_keyboard": [[{"text": text, "web_app": {"url": config.BASE_URL + "/app"}}]]}
 
 
+def setup_commands():
+    """সবার জন্য /start, /help। অ্যাডমিনের চ্যাটে অতিরিক্ত /admin (অন্য কেউ মেনুতে দেখে না)।"""
+    base = [{"command": "start", "description": "Open " + config.BRAND},
+            {"command": "help", "description": "How it works"}]
+    out = [call("setMyCommands", commands=base)]
+    for aid in config.ADMIN_IDS:
+        out.append(call("setMyCommands", commands=base + [{"command": "admin", "description": "Admin panel"}],
+                        scope={"type": "chat", "chat_id": aid}))
+    return out
+
+
 def setup():
     """webhook, মেনু বাটন, কমান্ড — একবার চালালেই হয়।"""
     out = []
@@ -62,6 +73,5 @@ def setup():
                     allowed_updates=["message", "pre_checkout_query"], drop_pending_updates=True))
     out.append(call("setChatMenuButton", menu_button={"type": "web_app", "text": "Open",
                                                       "web_app": {"url": config.BASE_URL + "/app"}}))
-    out.append(call("setMyCommands", commands=[{"command": "start", "description": "Open " + config.BRAND},
-                                                {"command": "help", "description": "How it works"}]))
+    out += setup_commands()
     return out
