@@ -198,6 +198,111 @@ input:focus,textarea:focus{outline:2px solid #d4a93f}
 .xp i{background:linear-gradient(90deg,#b8862b,#f6e3a1)}
 .mile span{background:rgba(127,212,176,.08)}
 .ring span{background:#15110a}
+
+/* ===== VIVID PREMIUM v2 — রঙিন অ্যানিমেটেড বর্ডার, প্রতিটি ফিচারের আলাদা রং, ব্যানার ===== */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+:root{--c-cyan:#22d3ee;--c-blue:#3b82f6;--c-vio:#8b5cf6;--c-pink:#ec4899;--c-rose:#fb7185;--c-org:#fb923c;--c-gold:#fbbf24;--c-green:#34d399;--c-teal:#2dd4bf;--c-lime:#a3e635;--line:rgba(255,255,255,.10)}
+body{background:#07060c!important;background-attachment:fixed}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(80px);opacity:.30;animation:drift 20s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:var(--c-vio);left:-28vmax;top:-22vmax}
+.aurora i:nth-child(2){background:var(--c-cyan);right:-30vmax;top:18vh;animation-delay:-6s;opacity:.22}
+.aurora i:nth-child(3){background:var(--c-pink);left:-20vmax;bottom:-30vmax;animation-delay:-11s;opacity:.24}
+.aurora i:nth-child(4){background:var(--c-gold);right:-26vmax;bottom:-18vmax;animation-delay:-15s;opacity:.16}
+@keyframes drift{to{transform:translate3d(9vmax,7vmax,0) scale(1.18)}}
+@keyframes spinang{to{--ang:360deg}}
+@keyframes flow{to{background-position:0 300%}}
+@keyframes sheen{0%{transform:translateX(-130%) skewX(-18deg)}60%,100%{transform:translateX(330%) skewX(-18deg)}}
+@keyframes hue{to{background-position:200% 0}}
+
+/* প্রতিটি কার্ডের নিজস্ব তিন রং + ঘূর্ণায়মান রঙিন বর্ডার + পাশে চলমান রঙের বার */
+.card{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-pink);position:relative;isolation:isolate;border-color:transparent!important;
+  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02)),#0d0b14;box-shadow:0 18px 40px -24px #000,0 0 30px -18px var(--a)}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--ang),var(--a),var(--b),var(--c),var(--a));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:spinang 7s linear infinite;opacity:.85}
+.card::after{content:"";position:absolute;left:0;top:16%;bottom:16%;width:4px;border-radius:0 8px 8px 0;pointer-events:none;z-index:3;
+  background:linear-gradient(180deg,var(--a),var(--b),var(--c),var(--a));background-size:100% 300%;animation:flow 2.6s linear infinite;box-shadow:0 0 14px var(--a)}
+.card.hasbn{overflow:hidden}
+.bn{position:absolute;inset:0;z-index:-1;border-radius:inherit;background-size:cover;background-position:center;background-repeat:no-repeat}
+.bn::after{content:"";position:absolute;inset:0;background:linear-gradient(95deg,rgba(7,6,12,.82) 0%,rgba(7,6,12,.45) 55%,rgba(7,6,12,.15) 100%)}
+.hasbn h2,.hasbn h3,.hasbn b,.hasbn small,.hasbn p{text-shadow:0 2px 10px rgba(0,0,0,.7)}
+
+/* হোম কার্ডের আলাদা রং */
+.t-wallet{--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio);background:linear-gradient(150deg,#0b2a3f,#150e33 70%),#0d0b14}
+.t-wallet .go{color:var(--c-cyan)}
+.t-sell{--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org);background:linear-gradient(150deg,#3d0f2c,#1b0b1f 70%),#0d0b14}
+.t-stars{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-lime);background:linear-gradient(150deg,#3b2a06,#1a1204 70%),#0d0b14}
+.t-stars .star-ic{color:var(--c-gold);filter:drop-shadow(0 0 10px #fbbf2499);animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{transform:scale(1.12) rotate(8deg)}}
+.m-earn{--a:var(--c-rose);--b:#f43f5e;--c:var(--c-org);background:linear-gradient(150deg,#3b0f1a,#1a0b10 75%),#0d0b14}
+.m-inv{--a:var(--c-green);--b:var(--c-teal);--c:var(--c-cyan);background:linear-gradient(150deg,#08352b,#0a1a1a 75%),#0d0b14}
+.m-earn .ico{background:linear-gradient(135deg,#fb7185,#e11d48)!important;color:#fff;box-shadow:0 8px 20px -8px #fb7185}
+.m-inv .ico{background:linear-gradient(135deg,#34d399,#0d9488)!important;color:#fff;box-shadow:0 8px 20px -8px #34d399}
+.daily{--a:var(--c-org);--b:var(--c-gold);--c:var(--c-pink);background:linear-gradient(150deg,#3a1a07,#16100a 75%),#0d0b14}
+.bal{--a:var(--c-vio);--b:var(--c-pink);--c:var(--c-cyan);background:linear-gradient(150deg,#2a1257,#120b2b 75%),#0d0b14!important}
+.me{--a:var(--c-gold);--b:var(--c-pink);--c:var(--c-cyan)}
+.ref{--a:var(--c-green);--b:var(--c-cyan);--c:var(--c-gold)}
+.promo{--a:var(--c-org);--b:var(--c-pink);--c:var(--c-gold)}
+
+/* ফাইল ও অন্যান্য তালিকার কার্ডে ঘুরে ঘুরে আলাদা রং */
+.stack>.file:nth-child(4n+1),.stack>.chan:nth-child(4n+1){--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio)}
+.stack>.file:nth-child(4n+2),.stack>.chan:nth-child(4n+2){--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org)}
+.stack>.file:nth-child(4n+3),.stack>.chan:nth-child(4n+3){--a:var(--c-green);--b:var(--c-teal);--c:var(--c-lime)}
+.stack>.file:nth-child(4n+4),.stack>.chan:nth-child(4n+4){--a:var(--c-gold);--b:var(--c-org);--c:var(--c-rose)}
+.menu>.mi:nth-child(8n+1),.stats>.st:nth-child(1){--a:var(--c-gold);--b:var(--c-org);--c:var(--c-rose)}
+.menu>.mi:nth-child(8n+2),.stats>.st:nth-child(2){--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio)}
+.menu>.mi:nth-child(8n+3),.stats>.st:nth-child(3){--a:var(--c-green);--b:var(--c-teal);--c:var(--c-cyan)}
+.menu>.mi:nth-child(8n+4),.stats>.st:nth-child(4){--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org)}
+.menu>.mi:nth-child(8n+5){--a:var(--c-vio);--b:var(--c-pink);--c:var(--c-cyan)}
+.menu>.mi:nth-child(8n+6){--a:var(--c-lime);--b:var(--c-green);--c:var(--c-gold)}
+.menu>.mi:nth-child(8n+7){--a:var(--c-org);--b:var(--c-rose);--c:var(--c-vio)}
+.menu>.mi:nth-child(8n+8){--a:var(--c-blue);--b:var(--c-cyan);--c:var(--c-green)}
+.mi .ic,.st .ic{background:linear-gradient(135deg,var(--a),var(--b))!important;color:#0b0a10;box-shadow:0 8px 20px -9px var(--a)}
+.st b{background:linear-gradient(90deg,var(--a),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+.admcard{--a:var(--c-gold);--b:var(--c-pink);--c:var(--c-cyan)}
+
+/* ক্যাটাগরি বক্স — উজ্জ্বল রং + চলমান শাইন */
+.c-APK{background:linear-gradient(135deg,#2563eb,#7c3aed)!important}.c-ZIP{background:linear-gradient(135deg,#ec4899,#f43f5e)!important}
+.c-SCRIPT{background:linear-gradient(135deg,#10b981,#06b6d4)!important}.c-PDF{background:linear-gradient(135deg,#f59e0b,#ef4444)!important}
+.cat{box-shadow:0 14px 34px -16px #000}
+.cat::before{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:sheen 4.5s ease-in-out infinite;pointer-events:none}
+.ficon.APK{background:linear-gradient(135deg,#3b82f6,#7c3aed)}.ficon.ZIP{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+.ficon.SCRIPT{background:linear-gradient(135deg,#10b981,#06b6d4)}.ficon.PDF{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.chip{background:color-mix(in srgb,var(--a) 20%,transparent);color:var(--a)}
+.price{background:color-mix(in srgb,var(--a) 14%,transparent);border-color:color-mix(in srgb,var(--a) 55%,transparent);color:var(--a)}
+.price.own{background:rgba(52,211,153,.16);border-color:#34d39988;color:#34d399}
+
+/* বাটন, হিরো টেক্সট, সার্চ, নেভ */
+.btn.main,.btn.blue{background:linear-gradient(100deg,#fbbf24,#fb923c,#ec4899,#fbbf24);background-size:220% 100%;animation:hue 5s linear infinite;color:#17090f;box-shadow:0 10px 26px -12px #fb923c}
+.btn.glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
+.grad,.grad2{background:linear-gradient(90deg,#fde68a,#fbbf24,#fb7185,#a78bfa,#22d3ee,#fde68a);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hue 7s linear infinite}
+.search{background:linear-gradient(#0d0b14,#0d0b14) padding-box,linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24,#22d3ee) border-box;background-size:auto,250% 100%;animation:hue 6s linear infinite}
+.logo{background:linear-gradient(135deg,#fde68a,#fb923c 55%,#ec4899);box-shadow:0 8px 24px rgba(236,72,153,.4);position:relative;overflow:hidden}
+.logo::after{content:"";position:absolute;inset:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sheen 3.8s ease-in-out infinite}
+.pill{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.10)}
+.pill i{background:linear-gradient(135deg,#fde68a,#fb923c);box-shadow:0 0 12px #fbbf24}
+.bell{border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.10)}
+.ava{border-color:transparent;background:linear-gradient(#2a2112,#2a2112) padding-box,conic-gradient(#fbbf24,#ec4899,#22d3ee,#fbbf24) border-box;border:2px solid transparent}
+#nav{background:rgba(10,8,20,.86);border-color:rgba(167,139,250,.28);box-shadow:0 14px 44px #000b,0 0 40px -14px #8b5cf6}
+#nav button.on{background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(236,72,153,.22));color:#fde68a}
+#nav button:nth-child(1).on{color:#fde68a}#nav button:nth-child(2).on{color:#67e8f9}#nav button:nth-child(3).on{color:#6ee7b7}#nav button:nth-child(4).on{color:#f9a8d4}#nav button:nth-child(5).on{color:#c4b5fd}
+.seg button.on,.fchip.on,.opts button.on{background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#0b0a10}
+.xp i{background:linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24);background-size:200% 100%;animation:hue 4s linear infinite}
+.mile span.on{background:linear-gradient(135deg,rgba(251,191,36,.3),rgba(236,72,153,.3));color:#fde68a;box-shadow:inset 0 0 0 1px #fbbf2488}
+.ring{background:conic-gradient(var(--c-green) calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
+#sheet{background:#110e1a;border:0;border-top:2px solid transparent;background:linear-gradient(#110e1a,#110e1a) padding-box,linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24) border-box;box-shadow:0 -20px 60px -20px #8b5cf6}
+input:focus,textarea:focus{outline:2px solid #a78bfa}
+textarea{resize:vertical;min-height:84px}
+
+/* ফাইলের বিবরণ, লাইভ ডেমো ও টিউটোরিয়াল বাটন */
+.fdesc{color:#d9d3c4;font-size:14px;margin-top:10px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.flinks{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.flink{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;font-weight:700;font-size:13px;border:1px solid}
+.flink.demo{color:#67e8f9;border-color:#22d3ee77;background:rgba(34,211,238,.10)}
+.flink.vid{color:#fda4af;border-color:#fb718577;background:rgba(251,113,133,.10)}
+
 .me .pic{border-color:#d4a93f}
 .me .role{letter-spacing:.14em}
 #nav{background:rgba(16,13,8,.86);border-color:rgba(229,193,93,.22);box-shadow:0 18px 40px -10px #000}
@@ -214,6 +319,7 @@ input:focus,textarea:focus{outline:2px solid #d4a93f}
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header id="top"></header>
 <main id="view"><div class="load"><div class="spin"></div></div></main>
 <nav id="nav"></nav>
@@ -275,6 +381,7 @@ const t = (k, v) => { let s = (L[S.me ? S.me.lang : "bn"] || L.bn)[k] || L.en[k]
 
 /* ---------- আইকন ---------- */
 const P = {
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.500-6 3.500z"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   tasks: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>', wallet: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8z"/><path d="M10 21h4"/>',
@@ -317,24 +424,29 @@ function fileCard(f) {
   return `<article class="card file"><div class="frow"><div class="ficon ${f.ftype}">${ic(TYPEIC[f.ftype] || "code", 24)}<span>${f.ftype}</span></div>
     <div class="fmeta"><h4>${esc(f.title)}</h4><p>by <b>${esc(f.seller)}</b></p><div class="chips"><span class="chip">${f.ftype}</span><span>${fsize(f.size)}</span><span>↓ ${f.downloads}</span><span>${ago(f.created_at)}</span>${f.rating ? `<span>★ ${f.rating}</span>` : ""}</div></div>
     <div class="prices">${prices}</div></div>
+    ${f.descr ? `<p class="fdesc">${esc(f.descr)}</p>` : ""}
+    ${(safeUrl(f.demo) || safeUrl(f.video)) ? `<div class="flinks">${safeUrl(f.demo) ? `<button class="flink demo" data-a="openlink" data-u="${safeUrl(f.demo)}">${ic("bot", 16)} Live demo</button>` : ""}${safeUrl(f.video) ? `<button class="flink vid" data-a="openlink" data-u="${safeUrl(f.video)}">${ic("play", 16)} Tutorial</button>` : ""}</div>` : ""}
     <div class="facts"><button class="${f.saved ? "on" : ""}" data-a="save" data-id="${f.id}">${ic("heart", 18, f.saved)} ${t("save")}</button><button data-a="rate" data-id="${f.id}">${ic("starO", 18)} ${t("rate")}</button><button data-a="report" data-id="${f.id}">${ic("flag", 18)} ${t("report")}</button></div></article>`;
 }
+const bn = slot => { const v = S.cfg && S.cfg.banners && S.cfg.banners[slot]; return v ? `<i class="bn" style="background-image:url(/banner/${slot}?v=${v})"></i>` : ""; };
+const hb = slot => (S.cfg && S.cfg.banners && S.cfg.banners[slot]) ? " hasbn" : "";
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "";
 const emptyBox = (txt) => `<div class="empty">${ic("search", 56)}<p>${esc(txt)}</p></div>`;
 
 async function pHome() {
   const h = await api("/home"), u = S.me, c = S.cfg, d = h.daily;
   const sellTile = u.can_publish
-    ? `<button class="card tile t-sell" data-a="publish"><small>Reseller program</small><h2>${t("publish")}</h2><small>${t("publishsub")}</small></button>`
-    : `<button class="card tile t-sell" data-a="seller"><small>Reseller program</small><h2>${t("sellfiles")}</h2><small>${t("sellsub", { n: c.seller_fee })}</small></button>`;
+    ? `<button class="card tile t-sell${hb("publish")}" data-a="publish">${bn("publish")}<small>Reseller program</small><h2>${t("publish")}</h2><small>${t("publishsub")}</small></button>`
+    : `<button class="card tile t-sell${hb("publish")}" data-a="seller">${bn("publish")}<small>Reseller program</small><h2>${t("sellfiles")}</h2><small>${t("sellsub", { n: c.seller_fee })}</small></button>`;
   return `<p class="sub">${t("welcome")}</p><h1 class="hero">${t("hero1")} <span class="grad2">${t("hero2")}</span></h1>
   <div class="search">${ic("search")}<input id="hq" placeholder="${t("search")}" enterkeyhint="search"></div>
   <div class="stack" style="margin-top:16px">
-  <button class="card tile t-wallet" data-a="go" data-t="wallet"><small>${t("wallet")}</small><h2>${t("paystars")}</h2><small>${t("paysub")}</small><br><span class="go">${t("open")} ›</span></button>
+  <button class="card tile t-wallet${hb("wallet")}" data-a="go" data-t="wallet">${bn("wallet")}<small>${t("wallet")}</small><h2>${t("paystars")}</h2><small>${t("paysub")}</small><br><span class="go">${t("open")} ›</span></button>
   ${sellTile}
-  ${c.sell_enabled ? `<button class="card tile t-stars" data-a="sellstars"><svg class="star-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.300 4.600 1.700 7.300L12 17.800 5.600 21.500l1.700-7.300L2 9.600 9 9z"/></svg><div><div class="big">${t("sellstars")}</div><p>${c.stars_per_usd} ★ = $1 · ${c.bdt_per_usd} ৳ · bKash, Nagad, Rocket, Binance</p></div></button>` : ""}
-  <div class="duo"><button class="card tile mini" data-a="go" data-t="tasks"><span class="ico" style="background:#cb6374">${ic("tasks")}</span><div><b>${t("earn")}</b><br><small>${t("earnsub")}</small></div></button>
-  <button class="card tile mini" data-a="invite"><span class="ico" style="background:#2e8a5c">${ic("users")}</span><div><b>${t("invite")}</b><br><small>${t("invitesub")}</small></div></button></div>
-  <div class="card daily"><div class="top"><div><h3>${d.claimed ? t("dailydone") : t("dailyok")}</h3><small style="color:var(--mut)">${t("dailysub")}</small></div>
+  ${c.sell_enabled ? `<button class="card tile t-stars${hb("sellstars")}" data-a="sellstars">${bn("sellstars")}<svg class="star-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.300 4.600 1.700 7.300L12 17.800 5.600 21.500l1.700-7.300L2 9.600 9 9z"/></svg><div><div class="big">${t("sellstars")}</div><p>${c.stars_per_usd} ★ = $1 · ${c.bdt_per_usd} ৳ · bKash, Nagad, Rocket, Binance</p></div></button>` : ""}
+  <div class="duo"><button class="card tile mini m-earn${hb("earn")}" data-a="go" data-t="tasks">${bn("earn")}<span class="ico">${ic("tasks")}</span><div><b>${t("earn")}</b><br><small>${t("earnsub")}</small></div></button>
+  <button class="card tile mini m-inv${hb("invite")}" data-a="invite">${bn("invite")}<span class="ico">${ic("users")}</span><div><b>${t("invite")}</b><br><small>${t("invitesub")}</small></div></button></div>
+  <div class="card daily${hb("daily")}">${bn("daily")}<div class="top"><div><h3>${d.claimed ? t("dailydone") : t("dailyok")}</h3><small style="color:var(--mut)">${t("dailysub")}</small></div>
     <button class="btn main" data-a="daily" ${d.claimed ? "disabled" : ""}>${ic("gift", 18)} ${t("claim", { n: c.daily })}</button></div>
     <div class="streak"><span style="color:var(--org)">${ic("flame", 40, true)}</span><div><span class="n">${d.streak}</span></div><div style="flex:1"><b>${d.streak}${t("streak")}</b><br><small style="color:var(--mut)">+${c.daily} credits / day</small></div>
     <button class="pill" data-a="reminder">${ic("bell", 16)} ${u.reminder ? "On" : "Off"}</button></div>
@@ -387,7 +499,7 @@ async function pWallet() {
     <div class="duo" style="margin-top:12px"><button class="btn glass" data-a="exchange">${t("exchange")}</button><button class="btn main" data-a="withdraw">${ic("up", 18)} ${t("withdraw")}</button></div></div>` : "";
   const tx = r.txs.map(x => { const p = x.amount > 0; return `<div class="tx"><div class="m ${p ? "p" : "n"}">${p ? "+" : "−"}</div><div class="t"><b>${esc(x.note || x.type)}</b><small>${ago2(x.created_at)}</small></div><div class="a ${p ? "p" : "n"}">${p ? "+" : ""}${fmt(x.amount)}${x.unit === "stars" ? " ★" : ""}</div></div>`; }).join("");
   return `<h1 class="page-title">${t("walletT")}</h1>
-  <div class="card bal"><small style="opacity:.8">${t("avail")}</small><div class="big-n">${fmt(u.credits)}</div>
+  <div class="card bal${hb("balance")}">${bn("balance")}<small style="opacity:.8">${t("avail")}</small><div class="big-n">${fmt(u.credits)}</div>
     <div class="badges"><span class="badge" style="background:rgba(251,191,36,.18);color:var(--amb)">★ ${fmt(r.stars_paid)} Stars paid</span>${u.can_publish ? `<span class="badge">Sales: ${fmt(u.sales_cr)} cr</span><span class="badge">Stars earned: ${fmt(u.stars_earned)}</span>` : ""}</div>${sellerBlock}</div>
   <h3 class="sec">${t("topup")} <small style="color:var(--mut);font-weight:500">${t("paywith")}</small></h3>
   <div class="duo">${c.packages.map((p, i) => `<button class="card pk" data-a="topup" data-i="${i}"><b>${p.credits}</b><small>credits</small>${p.bonus ? `<span class="bn">+${p.bonus} bonus</span>` : "<span>&nbsp;</span>"}<span class="st">★ ${fmt(p.stars)}</span></button>`).join("")}</div>
@@ -409,7 +521,7 @@ async function pProfile() {
   const pic = tu && tu.photo_url ? `<img class="pic" src="${esc(tu.photo_url)}" alt="" referrerpolicy="no-referrer">` : `<div class="pic">${esc((u.name || "?")[0].toUpperCase())}</div>`;
   const stat = (bg, icn, n, l) => `<div class="card st"><span class="ic" style="background:${bg}">${ic(icn, 28)}</span><b>${fmt(n)}</b><small>${l}</small></div>`;
   const mi = (bg, icn, a, ti, su, extra = "") => `<button class="card mi" data-a="${a}" ${extra}><span class="ic" style="background:${bg}">${ic(icn, 24)}</span><div><b>${ti}</b><small>${su}</small></div>${ic("chev", 20)}</button>`;
-  return `<div class="card me">${pic}<h2>${esc(u.name)}</h2><p style="color:var(--mut)">@${esc(u.username || "—")} · ID ${u.id}</p><div class="role">${u.role === "member" ? "MEMBER" : u.role.toUpperCase()}</div>
+  return `<div class="card me${hb("profile")}">${bn("profile")}${pic}<h2>${esc(u.name)}</h2><p style="color:var(--mut)">@${esc(u.username || "—")} · ID ${u.id}</p><div class="role">${u.role === "member" ? "MEMBER" : u.role.toUpperCase()}</div>
     <div class="row sp"><b style="font-size:17px">Level ${u.level} · ${u.title}</b><span style="color:var(--mut)">${u.xp} / ${u.xp_need} XP</span></div><div class="xp"><i style="width:${Math.max(pc, 2)}%"></i></div></div>
   <div class="stats" style="margin-top:14px">${stat("linear-gradient(135deg,#e6b539,#e3ab1d)", "wallet", u.credits, t("bal"))}${stat("linear-gradient(135deg,#e5c476,#e2be69)", "trophy", u.credits_earned, t("ce"))}${stat("linear-gradient(135deg,#329765,#ad851f)", "users", u.referrals, t("refs"))}${stat("linear-gradient(135deg,#cc6878,#cc6778)", "tasks", u.tasks_done, t("tdone"))}</div>
   <button class="card promo" style="margin-top:14px" data-a="go" data-t="wallet"><span style="color:var(--org)">${ic("gift", 38)}</span><div style="flex:1"><b style="font-size:19px">${t("haveP")}</b><br><small style="color:var(--mut)">${t("tapP")}</small></div><span style="color:var(--org)">${ic("chev", 26)}</span></button>
@@ -452,9 +564,12 @@ function sSeller() {
 }
 function sPublish() {
   openSheet(`<h3>${t("publish")}</h3><p class="lead">${t("publishsub")} · max ${S.cfg.max_mb} MB</p>
-  <label class="lbl">Title</label><input id="pt" maxlength="80" placeholder="e.g. Telegram anti-spam script">
+  <label class="lbl">File name</label><input id="pt" maxlength="80" placeholder="e.g. Premium Bot Source">
   <div class="duo"><div><label class="lbl">Price (credits)</label><input id="pcr" type="number" min="0" value="10" inputmode="numeric"></div><div><label class="lbl">Price (Stars, optional)</label><input id="pst" type="number" min="0" value="0" inputmode="numeric"></div></div>
-  <label class="lbl">File</label><input id="pf" type="file">
+  <label class="lbl">Description (optional)</label><textarea id="pd" rows="3" maxlength="600" placeholder="What does this file do? What is inside?"></textarea>
+  <label class="lbl">Live demo — website link or @bot (optional, builds trust)</label><input id="pdemo" maxlength="200" placeholder="https://my-demo.com  or  @my_demo_bot" autocapitalize="off">
+  <label class="lbl">Tutorial video link (optional)</label><input id="pvid" maxlength="200" placeholder="https://youtube.com/watch?v=…" autocapitalize="off">
+  <label class="lbl">File (.zip, .apk, .js …)</label><input id="pf" type="file">
   <div class="note">${ic("shield", 20)}<span>Only upload files you own or have the right to sell. Reported or harmful files are removed.</span></div>
   <button class="btn main wide" data-a="dopublish">${ic("up", 18)} Publish</button>`);
 }
@@ -517,7 +632,8 @@ const A = {
   doreport: () => guard(async () => { await api(`/files/${S.rid}/report`, { reason: $("#rr").value }); closeSheet(); toast("Report sent. Thank you.", "ok"); }),
   buy: (d) => guard(async () => { const r = await api(`/files/${d.id}/buy`, { method: d.m }); if (r.link) return pay(r); toast(r.sent ? "Purchased! File sent to your chat ✓" : "Purchased! Tap “Send to chat”.", "ok"); refresh(); }),
   send: d => guard(async () => { await api(`/files/${d.id}/send`, {}); toast("File sent to your Telegram chat ✓", "ok"); }),
-  dopublish: () => guard(async () => { const f = $("#pf").files[0], fd = new FormData(); fd.append("title", $("#pt").value); fd.append("price_cr", $("#pcr").value); fd.append("price_stars", $("#pst").value); if (f) fd.append("file", f); const b = document.querySelector("[data-a=dopublish]"); b.disabled = true; b.textContent = "Uploading…"; try { await api("/files/publish", fd); closeSheet(); toast("Published ✓", "ok"); go("profile"); } finally { b.disabled = false; b.textContent = "Publish"; } }),
+  dopublish: () => guard(async () => { const f = $("#pf").files[0], fd = new FormData(); fd.append("title", $("#pt").value); fd.append("price_cr", $("#pcr").value); fd.append("price_stars", $("#pst").value); fd.append("descr", $("#pd").value); fd.append("demo", $("#pdemo").value); fd.append("video", $("#pvid").value); if (f) fd.append("file", f); const b = document.querySelector("[data-a=dopublish]"); b.disabled = true; b.textContent = "Uploading…"; try { await api("/files/publish", fd); closeSheet(); toast("Published ✓", "ok"); go("profile"); } finally { b.disabled = false; b.textContent = "Publish"; } }),
+  openlink: d => { const u = d.u; if (tg && /^https?:\/\/t\.me\//i.test(u)) tg.openTelegramLink(u); else if (tg && tg.openLink) tg.openLink(u); else window.open(u, "_blank"); },
   delup: d => { if (confirm("Delete this file?")) guard(async () => { await api(`/my/uploads/${d.id}/delete`, {}); toast("Deleted"); render(); }); },
   payseller: () => guard(async () => pay(await api("/invoice", { kind: "seller" }))),
   topup: d => guard(async () => pay(await api("/invoice", { kind: "topup", pkg: +d.i }))),
