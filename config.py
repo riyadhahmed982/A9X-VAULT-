@@ -1,0 +1,136 @@
+"""
+সব সেটিংস এখানে। গোপন জিনিস (টোকেন, পাসওয়ার্ড) রাখুন `.env` ফাইলে — এই ফাইলে হাত দিতে হবে না।
+অগ্রাধিকার: সার্ভারের এনভায়রনমেন্ট ভ্যারিয়েবল (Railway Variables ইত্যাদি) > `.env` ফাইল > নিচের ডিফল্ট।
+"""
+import os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_env():
+    """সহজ .env পাঠক (কোনো এক্সট্রা প্যাকেজ লাগে না)। আগে থেকে সেট করা ভ্যারিয়েবল বদলায় না।"""
+    path = os.environ.get("ENV_FILE") or os.path.join(BASE_DIR, ".env")
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key, val = key.strip(), val.strip()
+                if key.startswith("export "):
+                    key = key[7:].strip()
+                if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+                    val = val[1:-1]
+                elif " #" in val:
+                    val = val.split(" #", 1)[0].strip()
+                os.environ.setdefault(key, val)
+    except OSError:
+        pass
+
+
+_load_env()
+
+
+def _e(key, default=""):
+    return os.environ.get(key, default)
+
+
+def _i(key, default):
+    try:
+        return int(float(_e(key, str(default))))
+    except ValueError:
+        return default
+
+
+def _b(key, default):
+    v = _e(key, "")
+    return default if v == "" else v.strip().lower() in ("1", "true", "yes", "on")
+
+
+# ============ ১. গোপন সেটিংস (.env থেকে আসে) ============
+BOT_TOKEN = _e("BOT_TOKEN", "123456:PUT-YOUR-BOT-TOKEN-HERE")
+BOT_USERNAME = _e("BOT_USERNAME", "your_bot_username")
+BASE_URL = _e("BASE_URL", "https://yourdomain.com").rstrip("/")
+ADMIN_PASSWORD = _e("ADMIN_PASSWORD", "change-this-admin-password")
+SECRET_KEY = _e("SECRET_KEY", "change-this-to-a-long-random-text")
+WEBHOOK_SECRET = _e("WEBHOOK_SECRET", "ChangeThisWebhookSecret123")
+ADMIN_IDS = [int(x) for x in _e("ADMIN_IDS", "").replace(" ", "").split(",") if x.strip().isdigit()]
+SUPPORT_USERNAME = _e("SUPPORT_USERNAME", "your_support_username").lstrip("@")
+
+_PLACEHOLDERS = {"BOT_TOKEN": "123456:PUT-YOUR-BOT-TOKEN-HERE", "ADMIN_PASSWORD": "change-this-admin-password",
+                 "SECRET_KEY": "change-this-to-a-long-random-text", "WEBHOOK_SECRET": "ChangeThisWebhookSecret123"}
+
+
+def unsafe_settings():
+    """যে গোপন সেটিংস এখনো ডিফল্ট (মানে বদলানো হয়নি) তাদের নাম।"""
+    g = globals()
+    return [k for k, v in _PLACEHOLDERS.items() if g.get(k) == v]
+
+
+# ============ ২. ব্র্যান্ড ============
+BRAND = _e("BRAND", "Dev Community")
+TAGLINE = _e("TAGLINE", "Share. Build. Trade files.")
+WELCOME_TEXT = (
+    "<b>DEV COMMUNITY</b>\n"
+    "<i>Share · Build · Trade</i>\n\n"
+    "স্বাগতম, <b>{name}</b>!\n\n"
+    "🛒 <b>MARKET</b> › Developer files কিনুন ও বিক্রি করুন\n"
+    "🎁 <b>EARN</b> › Channel join করে free credits নিন\n"
+    "🔥 <b>DAILY</b> › Bonus claim করে streak বাড়ান\n"
+    "👥 <b>INVITE</b> › বন্ধুকে আনুন, credits ও slots পান\n\n"
+    "নিচের button থেকে app খুলে শুরু করুন!"
+)
+
+# ============ ৩. অর্থনীতি (.env-তে একই নামে দিলে বদলে যাবে) ============
+TZ_OFFSET_HOURS = _i("TZ_OFFSET_HOURS", 6)                 # বাংলাদেশ সময়ে "দিন" গোনা হয়
+DAILY_BONUS = _i("DAILY_BONUS", 3)
+STREAK_BONUS = {3: 2, 7: 5, 14: 10, 30: 25}                # নির্দিষ্ট দিনে এক্সট্রা
+REFERRAL_CREDITS = _i("REFERRAL_CREDITS", 10)
+REFERRAL_SLOTS = _i("REFERRAL_SLOTS", 3)
+CHANNEL_JOIN_REWARD = _i("CHANNEL_JOIN_REWARD", 2)         # চ্যানেলে জয়েন করলে প্রতিজনের ক্রেডিট
+
+AD_URL = _e("AD_URL", "")                                  # বিজ্ঞাপনের লিংক। খালি = বিজ্ঞাপন টাস্ক বন্ধ
+AD_REWARD = _i("AD_REWARD", 4)
+AD_DAILY_MAX = _i("AD_DAILY_MAX", 10)
+AD_WAIT_SECONDS = _i("AD_WAIT_SECONDS", 15)
+
+SELLER_FEE_STARS = _i("SELLER_FEE_STARS", 50)              # সেলার হওয়ার এককালীন ফি
+PACKAGES = [                                               # ক্রেডিট টপ-আপ (Stars দিয়ে)
+    {"credits": 100, "bonus": 0, "stars": 154},
+    {"credits": 300, "bonus": 30, "stars": 462},
+    {"credits": 700, "bonus": 100, "stars": 1077},
+    {"credits": 1500, "bonus": 300, "stars": 2308},
+]
+EXCHANGE_CREDITS_PER_STAR = _i("EXCHANGE_CREDITS_PER_STAR", 50)   # ৫০ ক্রেডিট = ১ Star
+WITHDRAW_FEE_PERCENT = _i("WITHDRAW_FEE_PERCENT", 10)
+WITHDRAW_MIN_STARS = _i("WITHDRAW_MIN_STARS", 10)
+
+# "Sell your Stars" (ইউজার Stars দেয়, আপনি টাকা পাঠান)
+ENABLE_SELL_STARS = _b("ENABLE_SELL_STARS", True)
+SELL_STARS_OPTIONS = [120, 240, 600, 1200]
+STARS_PER_USD = _i("STARS_PER_USD", 120)
+BDT_PER_USD = _i("BDT_PER_USD", 130)
+
+MAX_FILE_MB = _i("MAX_FILE_MB", 20)
+ALLOWED_EXT = {"apk", "zip", "rar", "7z", "pdf", "py", "js", "sh", "txt", "json", "php", "html", "lua"}
+MAX_CR_PRICE = 100000
+MAX_STAR_PRICE = 10000
+
+XP_PER_LEVEL = 120
+XP = {"daily": 4, "task": 6, "ad": 1, "purchase": 10, "publish": 15, "referral": 20}
+
+# ============ ৪. ব্যাকআপ ============
+AUTO_BACKUP_HOURS = _i("AUTO_BACKUP_HOURS", 24)            # কত ঘণ্টা পরপর অটো ব্যাকআপ (০ = বন্ধ)
+BACKUP_KEEP = _i("BACKUP_KEEP", 7)                         # সার্ভারে সর্বশেষ কয়টা অটো ব্যাকআপ রাখবে
+BACKUP_INCLUDE_FILES = _b("BACKUP_INCLUDE_FILES", True)    # আপলোড করা ফাইলও ব্যাকআপে ঢুকবে কি না
+BACKUP_MAX_FILES_MB = _i("BACKUP_MAX_FILES_MB", 60)        # ফাইলগুলো মোট এর চেয়ে বড় হলে শুধু ডাটা ব্যাকআপ হবে
+BACKUP_SEND_TELEGRAM = _b("BACKUP_SEND_TELEGRAM", True)    # অটো ব্যাকআপ অ্যাডমিনদের টেলিগ্রামে পাঠাবে
+BACKUP_UPLOAD_MB = _i("BACKUP_UPLOAD_MB", 150)             # রিস্টোরে সর্বোচ্চ কত MB-র ব্যাকআপ আপলোড চলবে
+
+# ============ ৫. টেকনিক্যাল ============
+# ডাটা কোথায় থাকবে: Railway-তে Volume লাগালে সেটা অটো ব্যবহার হয় (RAILWAY_VOLUME_MOUNT_PATH)।
+DATA_DIR = _e("DATA_DIR", _e("RAILWAY_VOLUME_MOUNT_PATH", BASE_DIR))
+DB_PATH = os.path.join(DATA_DIR, "data.sqlite3")
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+DEV_MODE = _e("DEV_MODE", "") == "1"                       # শুধু নিজের পিসিতে টেস্টের জন্য। হোস্টিংয়ে কখনো নয়!
