@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07060f">
+<title>Dev Community</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07060f;--ink:#f4f1ff;--mut:#9b94b8;--line:rgba(255,255,255,.12);--vio:#7c5cff;--cyan:#2ad4f5;--amb:#fbbf24;--org:#f97316;--mint:#5eead4;--rose:#fb7185;--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:radial-gradient(900px 520px at -12% -6%,#7a2a7a70,transparent 62%),radial-gradient(760px 620px at 112% 38%,#1f5aa860,transparent 60%),radial-gradient(700px 500px at 20% 105%,#3b1c7a55,transparent 60%),var(--bg);
+  background-attachment:fixed;color:var(--ink);font:500 15px/1.45 "Outfit","Hind Siliguri",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input,textarea,select{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:13px 14px;width:100%}
+input:focus,textarea:focus{outline:2px solid var(--vio);border-color:transparent}
+input::placeholder,textarea::placeholder{color:#7d7699}
+h1,h2,h3,h4,p{margin:0}
+.grad{background:linear-gradient(90deg,#b6a4ff,#5fe0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad2{background:linear-gradient(90deg,#fbbf24,#fb7185 55%,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:linear-gradient(#07060fd9,#07060f00);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#9b6bff,#2ad4f5);box-shadow:0 6px 18px #6d4cff55}
+.bname{font-weight:700;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:600}
+.pill i{width:11px;height:11px;border-radius:50%;background:var(--amb)}
+.bell{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:rgba(255,255,255,.07)}
+.bell em{position:absolute;top:-4px;right:-4px;background:var(--rose);color:#fff;font:700 11px/1 "Outfit";border-radius:99px;padding:3px 6px;font-style:normal}
+.ava{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #8f7bff;display:grid;place-items:center;background:#2a2150;font-weight:700;flex:none}
+main{padding:6px 16px calc(120px + var(--sb));max-width:560px;margin:0 auto}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:22px;padding:16px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.stack>*+*{margin-top:14px}
+.sub{color:var(--mut);margin:8px 0 2px}
+.hero{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:2px 0 16px}
+.page-title{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:10px 0 14px}
+h3.sec{font-size:22px;font-weight:700;margin:26px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+h3.sec a,h3.sec button{font-size:14px;color:var(--mut);font-weight:500}
+.search{display:flex;align-items:center;gap:10px;padding:2px 16px;border-radius:20px;border:2px solid transparent;background:linear-gradient(#150f2a,#150f2a) padding-box,linear-gradient(90deg,#fbbf24,#a78bfa,#2ad4f5) border-box}
+.search input{border:0;background:none;padding:15px 0;outline:none!important}
+.tile{display:block;width:100%;text-align:left}
+.tile small{color:var(--mut)}
+.t-wallet{background:linear-gradient(150deg,#16365e,#10203f)}
+.t-wallet h2,.t-sell h2{font-size:28px;font-weight:800;margin:4px 0}
+.t-wallet .go{color:var(--cyan);font-weight:700;margin-top:10px;display:inline-block}
+.t-sell{background:linear-gradient(150deg,#5b1d2a,#2a1226);border-color:#a8692b88}
+.t-stars{display:flex;gap:14px;align-items:center;background:linear-gradient(150deg,#47213d,#241338);border-color:#a8692b66}
+.t-stars .big{font-size:20px;font-weight:700}
+.t-stars p{color:var(--amb)}
+.star-ic{width:58px;height:58px;flex:none;color:var(--amb)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mini{display:grid;gap:10px;min-height:120px;align-content:space-between}
+.mini .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
+.mini b{font-size:17px}.mini small{color:var(--mut)}
+.daily{display:grid;gap:12px}
+.daily .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.daily h3{font-size:22px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;padding:13px 18px;font-weight:700}
+.btn.main{background:linear-gradient(90deg,var(--amb),var(--org));color:#241400}
+.btn.glass{background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.btn.blue{background:linear-gradient(90deg,#8b5cff,#38bdf8);color:#fff}
+.btn.wide{width:100%}.btn:disabled{opacity:.5}
+.streak{display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--line)}
+.streak .n{font-size:38px;font-weight:800}
+.mile{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mile span{padding:10px 0;text-align:center;border-radius:12px;background:rgba(94,234,212,.08);color:var(--mint);font-weight:700}
+.mile span.on{background:rgba(94,234,212,.22);box-shadow:inset 0 0 0 1px #5eead488}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cat{border-radius:22px;padding:18px;min-height:148px;display:grid;align-content:space-between;text-align:left;position:relative;overflow:hidden}
+.cat:after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.14)}
+.cat b{font-size:26px;font-style:italic;font-weight:800}.cat small{opacity:.85;font-size:16px}
+.c-APK{background:linear-gradient(135deg,#6366f1,#4f46e5)}.c-ZIP{background:linear-gradient(135deg,#f472b6,#ef4f8a)}
+.c-SCRIPT{background:linear-gradient(135deg,#34d3a3,#10b981)}.c-PDF{background:linear-gradient(135deg,#f59e0b,#ef5a35)}
+.file{padding:14px 14px 12px}
+.frow{display:flex;gap:12px;align-items:flex-start}
+.ficon{width:60px;height:60px;border-radius:18px;flex:none;display:grid;place-items:center;font:700 10px/1 "Outfit";letter-spacing:.06em;gap:2px;align-content:center;color:#fff}
+.ficon.APK{background:linear-gradient(135deg,#6366f1,#4338ca)}.ficon.ZIP{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.ficon.SCRIPT{background:linear-gradient(135deg,#a78bfa,#7c3aed)}.ficon.PDF{background:linear-gradient(135deg,#fb7185,#e11d48)}
+.fmeta{flex:1;min-width:0}.fmeta h4{font-size:18px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.fmeta p{color:var(--mut);font-size:14px;margin:2px 0 6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;color:var(--mut);font-size:13px;align-items:center}
+.chip{padding:3px 10px;border-radius:99px;font-weight:700;background:rgba(42,212,245,.14);color:var(--cyan)}
+.prices{display:grid;gap:8px;flex:none}
+.price{padding:9px 14px;border-radius:14px;background:rgba(251,191,36,.12);border:1px solid #fbbf2466;color:var(--amb);font-weight:700;white-space:nowrap}
+.price.own{background:rgba(94,234,212,.14);border-color:#5eead466;color:var(--mint)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.facts button{padding:11px 0;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#d7d1ee;font-weight:600;display:flex;gap:7px;justify-content:center;align-items:center}
+.facts button.on{color:var(--rose)}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:6px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.seg button{padding:13px;border-radius:15px;color:var(--mut);font-weight:700}
+.seg button.on{background:#eceaf6;color:#1b1633}
+.chiprow{display:flex;gap:10px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.chiprow::-webkit-scrollbar{display:none}
+.fchip{flex:none;padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#c9c2e6;font-weight:700}
+.fchip.on{background:#eceaf6;color:#1b1633}
+.empty{text-align:center;color:var(--mut);padding:56px 10px}
+.empty svg{opacity:.5;margin-bottom:10px}
+.ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mint) calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
+.ring span{width:76px;height:76px;border-radius:50%;background:#14102a;display:grid;place-items:center;font-weight:800;font-size:19px}
+.row{display:flex;gap:12px;align-items:center}.row.sp{justify-content:space-between}
+.big-n{font-size:52px;font-weight:800;line-height:1}
+.chan{display:flex;gap:12px;align-items:center;padding:14px}
+.chan .ci{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:rgba(124,92,255,.22);flex:none}
+.chan .cm{flex:1;min-width:0}.chan .cm b{font-size:17px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chan .cm small{color:var(--mut)}.plus{margin-left:8px;padding:2px 10px;border-radius:99px;background:rgba(251,191,36,.16);color:var(--amb);font-weight:700;font-size:13px}
+.jbtn{padding:11px 20px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--amb);font-weight:700}
+.jbtn.done{color:var(--mint);border-color:#5eead455}
+.bal{background:linear-gradient(150deg,#4a2c9c,#1c3f78)}
+.bal .big-n{margin:6px 0 10px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{padding:5px 12px;border-radius:99px;background:rgba(94,234,212,.12);color:var(--mint);font-weight:600;font-size:13px}
+.pk{display:grid;gap:4px;text-align:center;padding:16px 10px;border-radius:20px}
+.pk b{font-size:34px;font-weight:800}.pk small{color:var(--mut)}.pk .bn{color:var(--mint);font-weight:700}.pk .st{color:var(--amb);font-weight:700;font-size:17px}
+.ref{border-color:#a8692b77;background:linear-gradient(150deg,rgba(251,191,36,.1),rgba(255,255,255,.03))}
+.ref .link{display:flex;gap:10px;align-items:center;border:1.5px dashed #ffffff44;border-radius:16px;padding:12px 14px;background:rgba(0,0,0,.25);word-break:break-all;font-size:14px;margin:12px 0}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat3 div{text-align:center;padding:12px 4px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.stat3 b{display:block;font-size:24px}.stat3 small{color:var(--mut)}
+.lb{display:flex;align-items:center;gap:12px;padding:10px 0}.lb+.lb{border-top:1px solid var(--line)}
+.rank{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#1b1633;background:#cfd3e6;flex:none}
+.rank.r1{background:var(--amb)}.lb b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb em{font-style:normal;font-weight:800;font-size:18px}
+.tx{display:flex;gap:12px;align-items:center;padding:13px 0}.tx+.tx{border-top:1px solid var(--line)}
+.tx .m{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none}
+.tx .m.p{background:rgba(94,234,212,.14);color:var(--mint)}.tx .m.n{background:rgba(251,113,133,.14);color:var(--rose)}
+.tx div.t{flex:1;min-width:0}.tx div.t b{display:block}.tx small{color:var(--mut)}.tx .a{font-weight:800;font-size:19px}.a.p{color:var(--mint)}.a.n{color:var(--rose)}
+.me{text-align:center;padding:22px 16px}
+.me .pic{width:104px;height:104px;border-radius:50%;margin:0 auto 12px;border:3px solid #9a86ff;object-fit:cover;display:grid;place-items:center;background:#2a2150;font-size:40px;font-weight:800}
+.me h2{font-size:24px}.me .role{color:var(--amb);font-weight:800;margin:4px 0 14px}
+.xp{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--amb),var(--rose))}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.st{display:grid;gap:12px;padding:16px;position:relative}.st .ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center}
+.st b{font-size:36px;line-height:1}.st small{color:var(--mut);font-size:16px}
+.menu{display:grid;gap:12px}
+.mi{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 16px}
+.mi .ic{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;flex:none}
+.mi div{flex:1;min-width:0}.mi b{display:block;font-size:18px}.mi small{color:var(--mut)}
+.promo{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-color:#a8692b66}
+#nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sb));width:min(94vw,520px);z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:7px;border-radius:99px;background:rgba(14,11,30,.82);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 40px #000a}
+#nav button{display:grid;justify-items:center;gap:2px;padding:9px 0;border-radius:99px;color:#cfc8ea;font-size:12px;font-weight:600}
+#nav button.on{background:rgba(255,255,255,.1);color:var(--amb)}
+#sbg{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+#sbg.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:88vh;overflow:auto;transform:translateY(105%);transition:transform .25s ease;background:#15112b;border-radius:28px 28px 0 0;border:1px solid var(--line);padding:10px 18px calc(22px + var(--sb));max-width:560px;margin:0 auto}
+#sheet.on{transform:none}
+#sheet .grab{width:44px;height:5px;border-radius:9px;background:#ffffff33;margin:0 auto 14px}
+#sheet h3{font-size:23px;margin-bottom:4px}#sheet .lead{color:var(--mut);margin-bottom:16px}
+.step{display:flex;gap:14px;align-items:center;padding:8px 0}.step i{width:38px;height:38px;border-radius:50%;background:#2e2850;display:grid;place-items:center;font-style:normal;font-weight:800;flex:none}
+.note{display:flex;gap:10px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#d7d1ee;margin:12px 0;font-size:14px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}.opts button{padding:11px 18px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-weight:700;color:#c9c2e6}
+.opts button.on{background:#eceaf6;color:#1b1633}
+.lbl{display:block;color:var(--mut);margin:12px 0 6px;font-size:14px}
+.recv{display:flex;justify-content:space-between;align-items:center;padding:16px;border-radius:18px;background:rgba(94,234,212,.08);border:1px solid #5eead433;margin:6px 0 12px}
+.recv b{font-size:34px;color:var(--mint)}
+.stars-in{display:flex;gap:6px;justify-content:center;margin:14px 0}.stars-in button{font-size:40px;color:#4b4470;line-height:1}.stars-in button.on{color:var(--amb)}
+.gap>*+*{margin-top:10px}
+.fine{color:var(--mut);font-size:13px;margin-top:10px}
+#toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translate(-50%,-20px);opacity:0;transition:.25s;z-index:80;padding:12px 18px;border-radius:16px;background:#1c1738;border:1px solid #6c5cff88;box-shadow:0 10px 30px #000a;max-width:88vw;text-align:center;pointer-events:none;font-weight:600}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.ok{border-color:#5eead4aa}#toast.err{border-color:#fb7185aa}
+.load{display:grid;place-items:center;padding:90px 0;color:var(--mut)}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff22;border-top-color:var(--amb);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:2s!important}}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="view"><div class="load"><div class="spin"></div></div></main>
+<nav id="nav"></nav>
+<div id="sbg"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#07060f"); tg.setBackgroundColor("#07060f"); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const INIT = tg ? tg.initData : "";
+const DEV = new URLSearchParams(location.search).get("dev");   // শুধু নিজের পিসিতে টেস্টের জন্য (DEV_MODE=1)
+
+/* ---------- ছোট হেল্পার ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => Number(n || 0).toLocaleString("en-US");
+const ago = ts => { const d = Math.floor((Date.now() / 1000 - ts) / 86400); return d < 1 ? "today" : d + "d"; };
+const ago2 = ts => { const s = Date.now() / 1000 - ts; return s < 3600 ? Math.max(1, Math.round(s / 60)) + "m ago" : s < 86400 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
+const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+const S = { me: null, cfg: null, tab: "home", ftab: "market", ftype: "", q: "", opened: new Set(), rate: 0 };
+
+async function api(path, body, method) {
+  const o = { method: method || (body ? "POST" : "GET"), headers: { "X-Init-Data": INIT } };
+  if (DEV) o.headers["X-Dev-User"] = DEV;
+  if (body instanceof FormData) o.body = body;
+  else if (body) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+  let r, j;
+  try { r = await fetch("/api" + path, o); j = await r.json(); } catch (e) { throw new Error("Network error. Check your connection."); }
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+let tt;
+function toast(msg, kind) { const el = $("#toast"); el.textContent = msg; el.className = "on " + (kind || ""); clearTimeout(tt); tt = setTimeout(() => el.className = "", 2800); }
+async function guard(fn) { try { return await fn(); } catch (e) { toast(e.message, "err"); } }
+
+/* ---------- ভাষা ---------- */
+const L = {
+  en: { home: "Home", files: "Files", tasks: "Tasks", wallet: "Wallet", profile: "Profile", welcome: "Welcome back", hero1: "Find any file,", hero2: "in seconds.", search: "Search files…",
+    paystars: "Pay with Stars", paysub: "Top up credits · Buy files · Instant", open: "Open", sellfiles: "Sell your files", sellsub: "Seller access for {n} Stars", publish: "Publish a file", publishsub: "Upload and set your prices",
+    sellstars: "Sell your Stars", earn: "Earn credits", earnsub: "Finish simple tasks", invite: "Invite friends", invitesub: "Get credits per invite", dailyok: "Daily bonus ready", dailydone: "Bonus claimed today", dailysub: "Claim today and keep your streak", claim: "Claim +{n}", streak: "-day streak", cats: "Categories", seeall: "See all", trending: "Trending",
+    market: "Marketplace", library: "Library", all: "All", saved: "Saved", requests: "Requests", allfiles: "All files", yourlib: "Your library", libempty: "Your library is empty", nofiles: "No files found", send: "Send to chat", free: "Free", save: "Save", rate: "Rate", report: "Report",
+    tasksT: "Tasks", earned: "Earned from tasks", joinearn: "Join & earn", mych: "My channels", addch: "Add channel", noch: "No channel added yet", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "spots left", ad: "Watch an ad", left: "left today",
+    walletT: "Wallet", avail: "Available credits", topup: "Top up credits", paywith: "pay with Stars", refer: "Refer & grow", reftop: "Top referrers", promoT: "Redeem promo code", redeem: "Redeem", txs: "Transactions", notx: "No transactions", exchange: "Exchange", withdraw: "Withdraw", usese: "Use slots", sharel: "Share link",
+    menu: "Menu", profileT: "Profile", bal: "Balance", ce: "Credits earned", refs: "Referrals", tdone: "Tasks done", haveP: "Have a promo code?", tapP: "Tap to redeem it in your wallet",
+    m_inv: "Invite friends", m_invs: "Earn credits for every invite", m_ch: "My channels", m_chs: "Get free members for your channel", m_bd: "My badges", m_bds: "Show, hide and see how to earn badges", m_lb: "Leaderboard", m_lbs: "Top referrers and top sellers",
+    m_pur: "Purchases", m_purs: "Files you've downloaded", m_req: "File requests", m_reqs: "Ask for a file, vote for others", m_lang: "Language", m_rem: "Daily reminder", m_how: "How it works", m_hows: "Credits, Stars, demos and staying safe", m_sup: "Support", myup: "My uploads", noup: "Nothing published yet" },
+  bn: { home: "হোম", files: "ফাইল", tasks: "টাস্ক", wallet: "ওয়ালেট", profile: "প্রোফাইল", welcome: "স্বাগতম", hero1: "যেকোনো ফাইল,", hero2: "মুহূর্তে।", search: "ফাইল খুঁজুন…",
+    paystars: "Stars দিয়ে পেমেন্ট", paysub: "ক্রেডিট টপ-আপ · ফাইল কিনুন · তাৎক্ষণিক", open: "খুলুন", sellfiles: "ফাইল বিক্রি করুন", sellsub: "Seller হতে {n} Stars", publish: "ফাইল পাবলিশ করুন", publishsub: "আপলোড করে দাম ঠিক করুন",
+    sellstars: "আপনার Stars বিক্রি করুন", earn: "ক্রেডিট আয়", earnsub: "সহজ টাস্ক করুন", invite: "বন্ধুদের ইনভাইট", invitesub: "প্রতি ইনভাইটে ক্রেডিট", dailyok: "Daily bonus নেওয়ার সময়", dailydone: "আজকের bonus নেওয়া হয়েছে", dailysub: "আজই নিন, streak ধরে রাখুন", claim: "Claim +{n}", streak: " দিনের streak", cats: "ক্যাটাগরি", seeall: "সব দেখুন", trending: "ট্রেন্ডিং",
+    market: "মার্কেটপ্লেস", library: "লাইব্রেরি", all: "সব", saved: "Saved", requests: "রিকোয়েস্ট", allfiles: "সব ফাইল", yourlib: "আপনার লাইব্রেরি", libempty: "লাইব্রেরি খালি", nofiles: "কোনো ফাইল পাওয়া যায়নি", send: "চ্যাটে পাঠান", free: "ফ্রি", save: "Save", rate: "Rate", report: "Report",
+    tasksT: "টাস্ক", earned: "টাস্ক থেকে আয়", joinearn: "জয়েন করুন, আয় করুন", mych: "আমার চ্যানেল", addch: "চ্যানেল যোগ করুন", noch: "এখনো কোনো চ্যানেল নেই", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "স্পট বাকি", ad: "বিজ্ঞাপন দেখুন", left: "আজ বাকি",
+    walletT: "ওয়ালেট", avail: "বর্তমান ক্রেডিট", topup: "ক্রেডিট টপ-আপ", paywith: "Stars দিয়ে", refer: "রেফার করুন", reftop: "সেরা রেফারার", promoT: "প্রোমো কোড", redeem: "Redeem", txs: "লেনদেন", notx: "কোনো লেনদেন নেই", exchange: "Exchange", withdraw: "Withdraw", usese: "Slots ব্যবহার", sharel: "লিংক শেয়ার",
+    menu: "মেনু", profileT: "প্রোফাইল", bal: "ব্যালেন্স", ce: "মোট আয়", refs: "রেফারেল", tdone: "টাস্ক শেষ", haveP: "প্রোমো কোড আছে?", tapP: "ওয়ালেটে গিয়ে redeem করুন",
+    m_inv: "বন্ধুদের ইনভাইট", m_invs: "প্রতি ইনভাইটে ক্রেডিট পান", m_ch: "আমার চ্যানেল", m_chs: "নিজের চ্যানেলে ফ্রি মেম্বার পান", m_bd: "আমার ব্যাজ", m_bds: "ব্যাজ দেখুন, লুকান, কীভাবে পাবেন", m_lb: "লিডারবোর্ড", m_lbs: "সেরা রেফারার ও সেলার",
+    m_pur: "কেনা ফাইল", m_purs: "যেসব ফাইল নিয়েছেন", m_req: "ফাইল রিকোয়েস্ট", m_reqs: "ফাইল চান, অন্যের রিকোয়েস্টে ভোট দিন", m_lang: "ভাষা", m_rem: "Daily reminder", m_how: "কীভাবে কাজ করে", m_hows: "ক্রেডিট, Stars ও নিরাপদ থাকা", m_sup: "সাপোর্ট", myup: "আমার আপলোড", noup: "এখনো কিছু পাবলিশ হয়নি" }
+};
+const t = (k, v) => { let s = (L[S.me ? S.me.lang : "bn"] || L.bn)[k] || L.en[k] || k; if (v) for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
+
+/* ---------- আইকন ---------- */
+const P = {
+  home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  tasks: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>', wallet: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8z"/><path d="M10 21h4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.3.6 4 2.2 4 5.2"/>',
+  send: '<path d="M21 3L3 11l7 3 3 7z"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>', bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>', flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',
+  bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>', gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9c-2 0-4-1-4-3s3-2 4 1c1-3 4-3 4-1s-2 3-4 3z"/>',
+  heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', starO: '<path d="M12 3l2.7 5.800 6.300.7-4.700 4.300 1.300 6.200L12 17l-5.600 3 1.300-6.200L3 9.500l6.300-.7z"/>',
+  up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', share: '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.200 11l7.600-4M8.200 13l7.600 4"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', chev: '<path d="M9 6l6 6-6 6"/>', box: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/>', code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 6l-3 12"/>'
+};
+const ic = (n, sz = 22, fill) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const LOGO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/><circle cx="12" cy="8" r="1.600" fill="#fbbf24" stroke="none"/><path d="M10.500 10.500L9.500 14M13.500 10.500L14.500 14M9.500 14h5" stroke-opacity=".7"/></svg>';
+const TYPEIC = { APK: "box", ZIP: "files", SCRIPT: "code", PDF: "info" };
+
+/* ---------- হেডার / নেভ / শিট ---------- */
+function header() {
+  const u = S.me, tu = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, [a, ...b] = S.cfg.brand.split(" ");
+  const photo = tu && tu.photo_url ? `<img class="ava" src="${esc(tu.photo_url)}" alt="" referrerpolicy="no-referrer">` : `<div class="ava">${esc((u.name || "?")[0].toUpperCase())}</div>`;
+  $("#top").innerHTML = `<div class="brand"><div class="logo">${LOGO}</div><div class="bname">${esc(a)} <span class="grad">${esc(b.join(" "))}</span></div></div>
+    <button class="pill" data-a="go" data-t="wallet" aria-label="Credits"><i></i><b>${fmt(u.credits)}</b> cr</button>
+    <button class="bell" data-a="bell" aria-label="Notifications">${ic("bell")}${u.unread ? `<em>${u.unread}</em>` : ""}</button>
+    <button data-a="go" data-t="profile" aria-label="Profile">${photo}</button>`;
+}
+function nav() {
+  $("#nav").innerHTML = ["home", "files", "tasks", "wallet", "profile"].map(k => `<button class="${S.tab === k ? "on" : ""}" data-a="go" data-t="${k}">${ic(k)}<span>${t(k)}</span></button>`).join("");
+}
+function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div>` + html; $("#sheet").classList.add("on"); $("#sbg").classList.add("on"); }
+function closeSheet() { $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); }
+const loading = () => `<div class="load"><div class="spin"></div></div>`;
+
+/* ---------- পেজ ---------- */
+function fileCard(f) {
+  const prices = f.owned ? `<button class="price own" data-a="send" data-id="${f.id}">${t("send")}</button>`
+    : f.free ? `<button class="price" data-a="buy" data-id="${f.id}" data-m="cr">${t("free")}</button>`
+      : (f.price_cr ? `<button class="price" data-a="buy" data-id="${f.id}" data-m="cr">${fmt(f.price_cr)} cr</button>` : "") +
+        (f.price_stars ? `<button class="price" data-a="buy" data-id="${f.id}" data-m="stars">★ ${fmt(f.price_stars)}</button>` : "");
+  return `<article class="card file"><div class="frow"><div class="ficon ${f.ftype}">${ic(TYPEIC[f.ftype] || "code", 24)}<span>${f.ftype}</span></div>
+    <div class="fmeta"><h4>${esc(f.title)}</h4><p>by <b>${esc(f.seller)}</b></p><div class="chips"><span class="chip">${f.ftype}</span><span>${fsize(f.size)}</span><span>↓ ${f.downloads}</span><span>${ago(f.created_at)}</span>${f.rating ? `<span>★ ${f.rating}</span>` : ""}</div></div>
+    <div class="prices">${prices}</div></div>
+    <div class="facts"><button class="${f.saved ? "on" : ""}" data-a="save" data-id="${f.id}">${ic("heart", 18, f.saved)} ${t("save")}</button><button data-a="rate" data-id="${f.id}">${ic("starO", 18)} ${t("rate")}</button><button data-a="report" data-id="${f.id}">${ic("flag", 18)} ${t("report")}</button></div></article>`;
+}
+const emptyBox = (txt) => `<div class="empty">${ic("search", 56)}<p>${esc(txt)}</p></div>`;
+
+async function pHome() {
+  const h = await api("/home"), u = S.me, c = S.cfg, d = h.daily;
+  const sellTile = u.can_publish
+    ? `<button class="card tile t-sell" data-a="publish"><small>Reseller program</small><h2>${t("publish")}</h2><small>${t("publishsub")}</small></button>`
+    : `<button class="card tile t-sell" data-a="seller"><small>Reseller program</small><h2>${t("sellfiles")}</h2><small>${t("sellsub", { n: c.seller_fee })}</small></button>`;
+  return `<p class="sub">${t("welcome")}</p><h1 class="hero">${t("hero1")} <span class="grad2">${t("hero2")}</span></h1>
+  <div class="search">${ic("search")}<input id="hq" placeholder="${t("search")}" enterkeyhint="search"></div>
+  <div class="stack" style="margin-top:16px">
+  <button class="card tile t-wallet" data-a="go" data-t="wallet"><small>${t("wallet")}</small><h2>${t("paystars")}</h2><small>${t("paysub")}</small><br><span class="go">${t("open")} ›</span></button>
+  ${sellTile}
+  ${c.sell_enabled ? `<button class="card tile t-stars" data-a="sellstars"><svg class="star-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.300 4.600 1.700 7.300L12 17.800 5.600 21.500l1.700-7.300L2 9.600 9 9z"/></svg><div><div class="big">${t("sellstars")}</div><p>${c.stars_per_usd} ★ = $1 · ${c.bdt_per_usd} ৳ · bKash, Nagad, Rocket, Binance</p></div></button>` : ""}
+  <div class="duo"><button class="card tile mini" data-a="go" data-t="tasks"><span class="ico" style="background:#e5497a">${ic("tasks")}</span><div><b>${t("earn")}</b><br><small>${t("earnsub")}</small></div></button>
+  <button class="card tile mini" data-a="invite"><span class="ico" style="background:#15a37c">${ic("users")}</span><div><b>${t("invite")}</b><br><small>${t("invitesub")}</small></div></button></div>
+  <div class="card daily"><div class="top"><div><h3>${d.claimed ? t("dailydone") : t("dailyok")}</h3><small style="color:var(--mut)">${t("dailysub")}</small></div>
+    <button class="btn main" data-a="daily" ${d.claimed ? "disabled" : ""}>${ic("gift", 18)} ${t("claim", { n: c.daily })}</button></div>
+    <div class="streak"><span style="color:var(--org)">${ic("flame", 40, true)}</span><div><span class="n">${d.streak}</span></div><div style="flex:1"><b>${d.streak}${t("streak")}</b><br><small style="color:var(--mut)">+${c.daily} credits / day</small></div>
+    <button class="pill" data-a="reminder">${ic("bell", 16)} ${u.reminder ? "On" : "Off"}</button></div>
+    <div class="mile">${[3, 7, 14, 30].map(n => `<span class="${d.best >= n ? "on" : ""}">${n}d${c.streak_bonus[n] ? ` +${c.streak_bonus[n]}` : ""}</span>`).join("")}</div></div></div>
+  <h3 class="sec">${t("cats")} <button data-a="go" data-t="files">${t("seeall")}</button></h3>
+  <div class="cats">${Object.keys(h.cats).map(k => `<button class="cat c-${k}" data-a="cat" data-c="${k}">${ic(TYPEIC[k], 36)}<div><b>${k}</b><br><small>${h.cats[k]} files</small></div></button>`).join("")}</div>
+  <h3 class="sec">${t("trending")} <button data-a="go" data-t="files">${t("seeall")}</button></h3>
+  <div class="stack">${h.trending.length ? h.trending.map(fileCard).join("") : emptyBox(t("nofiles"))}</div>`;
+}
+
+async function pFiles() {
+  const chips = [["", t("all")], ["saved", "♥ " + t("saved")], ["APK", "APK"], ["ZIP", "ZIP"], ["SCRIPT", "SCRIPT"], ["PDF", "PDF"], ["REQ", t("requests")]];
+  return `<h1 class="page-title">${t("files")}</h1>
+  <div class="seg"><button class="${S.ftab === "market" ? "on" : ""}" data-a="ftab" data-v="market">${t("market")}</button><button class="${S.ftab === "library" ? "on" : ""}" data-a="ftab" data-v="library">${t("library")}</button></div>
+  <div class="search" style="margin-top:14px">${ic("search")}<input id="fq" value="${esc(S.q)}" placeholder="${t("search")}"></div>
+  <div class="chiprow">${chips.map(([v, l]) => `<button class="fchip ${S.ftype === v ? "on" : ""}" data-a="ftype" data-v="${v}">${l}</button>`).join("")}</div>
+  <div id="flist">${loading()}</div>`;
+}
+async function loadFiles() {
+  const box = $("#flist"); if (!box) return;
+  if (S.ftype === "REQ") { return renderRequests(box); }
+  const tab = S.ftab === "library" ? "library" : S.ftype === "saved" ? "saved" : "market";
+  const r = await api(`/files?tab=${tab}&type=${["APK", "ZIP", "SCRIPT", "PDF"].includes(S.ftype) ? S.ftype : ""}&q=${encodeURIComponent(S.q)}`);
+  box.innerHTML = `<h3 class="sec">${tab === "library" ? t("yourlib") : t("allfiles")} <small style="color:var(--mut);font-weight:500;font-size:15px">${r.files.length} files</small></h3>` +
+    (r.files.length ? `<div class="stack">${r.files.map(fileCard).join("")}</div>` : emptyBox(tab === "library" ? t("libempty") : t("nofiles")));
+}
+async function renderRequests(box) {
+  const r = await api("/requests");
+  box.innerHTML = `<div class="row" style="margin:6px 0 14px"><input id="rq" maxlength="200" placeholder="What file do you need?"><button class="btn main" data-a="reqnew">Ask</button></div>` +
+    (r.requests.length ? `<div class="stack">${r.requests.map(x => `<div class="card row sp"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.text)}</b><br><small style="color:var(--mut)">${esc(x.name)}${x.status === "done" ? " · ✓ done" : ""}</small></div><button class="price ${x.voted ? "own" : ""}" data-a="vote" data-id="${x.id}">▲ ${x.votes}</button></div>`).join("")}</div>` : emptyBox("No requests yet"));
+}
+
+async function pTasks() {
+  const r = await api("/tasks"), a = r.ad;
+  const list = r.channels.map(ch => `<div class="card chan" data-k="${ch.kind}"><div class="ci">${ic(ch.kind === "private" ? "lock" : "send")}</div><div class="cm"><b>${esc(ch.title)}</b><small>${ch.kind === "private" ? t("private") : t("public")} · ${ch.spots} ${t("spots")}</small><span class="plus">+${ch.reward}</span></div>
+    ${ch.joined ? `<span class="jbtn done">${t("done")} ✓</span>` : `<button class="jbtn" data-a="${S.opened.has(ch.id) ? "verify" : "joinopen"}" data-id="${ch.id}" data-l="${esc(ch.link)}">${S.opened.has(ch.id) ? t("verify") : t("join")}</button>`}</div>`).join("");
+  return `<h1 class="page-title">${t("tasksT")}</h1>
+  <div class="card row sp"><div><small style="color:var(--mut)">${t("earned")}</small><div class="big-n">+${fmt(r.earned)}</div></div><div class="ring" style="--p:${r.progress}"><span>${r.progress}%</span></div></div>
+  ${a.enabled ? `<button class="card tile row" style="margin-top:14px" data-a="ad"><span class="ico" style="width:56px;height:56px;border-radius:16px;background:#d6336c;display:grid;place-items:center">${ic("tasks")}</span><div style="flex:1"><b style="color:var(--amb);font-size:19px">${t("ad")} · +${a.reward} credits</b><br><small style="color:var(--mut)">${a.left} ${t("left")}</small></div><b style="color:var(--mut)">${a.max - a.left}/${a.max}</b></button>` : ""}
+  <div class="chiprow">${[["", t("all")], ["public", t("public")], ["private", t("private")]].map(([v, l], i) => `<button class="fchip ${i ? "" : "on"}" data-a="tfilter" data-v="${v}">${l}</button>`).join("")}</div>
+  <h3 class="sec" style="margin-top:12px">${t("joinearn")}</h3><div class="stack" id="chlist">${list || emptyBox("No tasks right now")}</div>
+  <h3 class="sec">${t("mych")} <span class="pill" style="font-size:13px;padding:7px 12px">${ic("users", 16)} ${r.slots} slots</span></h3>
+  ${r.mine.length ? `<div class="stack">${r.mine.map(m => `<div class="card row sp"><div><b>${esc(m.title)}</b><br><small style="color:var(--mut)">${m.joined} joined · ${m.spots} left</small></div><span class="chip">${m.status}</span></div>`).join("")}</div>` : emptyBox(t("noch"))}
+  <button class="btn main wide" style="margin-top:14px" data-a="addch">+ ${t("addch")}</button>`;
+}
+
+async function pWallet() {
+  const r = await api("/wallet"), u = r.user, c = S.cfg;
+  const sellerBlock = u.can_publish ? `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><small style="color:var(--mut)">Stars balance · fee ${c.fee}%</small><div class="row" style="margin:4px 0 12px"><span style="color:var(--amb)">${ic("starO", 34, true)}</span><b style="font-size:42px">${fmt(u.stars)}</b></div><small style="color:var(--mut)">About ${fmt(u.stars_bdt)} ৳</small>
+    <div class="duo" style="margin-top:12px"><button class="btn glass" data-a="exchange">${t("exchange")}</button><button class="btn main" data-a="withdraw">${ic("up", 18)} ${t("withdraw")}</button></div></div>` : "";
+  const tx = r.txs.map(x => { const p = x.amount > 0; return `<div class="tx"><div class="m ${p ? "p" : "n"}">${p ? "+" : "−"}</div><div class="t"><b>${esc(x.note || x.type)}</b><small>${ago2(x.created_at)}</small></div><div class="a ${p ? "p" : "n"}">${p ? "+" : ""}${fmt(x.amount)}${x.unit === "stars" ? " ★" : ""}</div></div>`; }).join("");
+  return `<h1 class="page-title">${t("walletT")}</h1>
+  <div class="card bal"><small style="opacity:.8">${t("avail")}</small><div class="big-n">${fmt(u.credits)}</div>
+    <div class="badges"><span class="badge" style="background:rgba(251,191,36,.18);color:var(--amb)">★ ${fmt(r.stars_paid)} Stars paid</span>${u.can_publish ? `<span class="badge">Sales: ${fmt(u.sales_cr)} cr</span><span class="badge">Stars earned: ${fmt(u.stars_earned)}</span>` : ""}</div>${sellerBlock}</div>
+  <h3 class="sec">${t("topup")} <small style="color:var(--mut);font-weight:500">${t("paywith")}</small></h3>
+  <div class="duo">${c.packages.map((p, i) => `<button class="card pk" data-a="topup" data-i="${i}"><b>${p.credits}</b><small>credits</small>${p.bonus ? `<span class="bn">+${p.bonus} bonus</span>` : "<span>&nbsp;</span>"}<span class="st">★ ${fmt(p.stars)}</span></button>`).join("")}</div>
+  <h3 class="sec">${t("refer")}</h3>
+  <div class="card ref" id="refcard"><div class="row"><span class="mini ico" style="width:56px;height:56px;border-radius:16px;background:rgba(251,191,36,.18);color:var(--amb);display:grid;place-items:center">${ic("users", 28)}</span><div><b style="font-size:21px">${t("invite")}</b><br><small style="color:var(--mut)">Each referral gives you <b style="color:var(--amb)">${c.ref_slots} slots</b> and <b style="color:var(--amb)">${c.ref_credits} credits</b></small></div></div>
+    <div class="link"><span style="flex:1">${esc(r.ref_link)}</span><button data-a="copy" data-v="${esc(r.ref_link)}" aria-label="Copy">${ic("copy", 20)}</button></div>
+    <div class="stat3"><div><b>${u.referrals}</b><small>Referrals</small></div><div><b>${u.slots_earned}</b><small>Slots earned</small></div><div><b style="color:var(--amb)">${u.slots}</b><small>Available</small></div></div>
+    <div class="duo"><button class="btn main" data-a="go" data-t="tasks">${t("usese")}</button><button class="btn glass" data-a="share" data-v="${esc(r.ref_link)}">${ic("share", 18)} ${t("sharel")}</button></div></div>
+  <h3 class="sec">${t("reftop")} <button data-a="leaders">${t("seeall")}</button></h3>
+  <div class="card">${r.top.length ? r.top.map((x, i) => `<div class="lb"><span class="rank ${i ? "" : "r1"}">${i + 1}</span><b>${esc(x.name)}</b><em>${x.n}</em></div>`).join("") : `<p style="color:var(--mut);text-align:center;padding:10px">—</p>`}</div>
+  <h3 class="sec">${t("promoT")}</h3>
+  <div class="card row"><input id="pc" placeholder="ENTER PROMO CODE" style="text-transform:uppercase"><button class="btn blue" data-a="promo">${ic("gift", 18)} ${t("redeem")}</button></div>
+  <h3 class="sec">${t("txs")}</h3><div class="card">${tx || `<div class="empty" style="padding:30px">${ic("wallet", 46)}<p>${t("notx")}</p></div>`}</div>`;
+}
+
+async function pProfile() {
+  const u = S.me, tu = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, pc = Math.round(100 * u.xp / u.xp_need);
+  const up = u.can_publish ? (await api("/my/uploads")).files : [];
+  const pic = tu && tu.photo_url ? `<img class="pic" src="${esc(tu.photo_url)}" alt="" referrerpolicy="no-referrer">` : `<div class="pic">${esc((u.name || "?")[0].toUpperCase())}</div>`;
+  const stat = (bg, icn, n, l) => `<div class="card st"><span class="ic" style="background:${bg}">${ic(icn, 28)}</span><b>${fmt(n)}</b><small>${l}</small></div>`;
+  const mi = (bg, icn, a, ti, su, extra = "") => `<button class="card mi" data-a="${a}" ${extra}><span class="ic" style="background:${bg}">${ic(icn, 24)}</span><div><b>${ti}</b><small>${su}</small></div>${ic("chev", 20)}</button>`;
+  return `<div class="card me">${pic}<h2>${esc(u.name)}</h2><p style="color:var(--mut)">@${esc(u.username || "—")} · ID ${u.id}</p><div class="role">${u.role === "member" ? "MEMBER" : u.role.toUpperCase()}</div>
+    <div class="row sp"><b style="font-size:17px">Level ${u.level} · ${u.title}</b><span style="color:var(--mut)">${u.xp} / ${u.xp_need} XP</span></div><div class="xp"><i style="width:${Math.max(pc, 2)}%"></i></div></div>
+  <div class="stats" style="margin-top:14px">${stat("linear-gradient(135deg,#fbbf24,#f59e0b)", "wallet", u.credits, t("bal"))}${stat("linear-gradient(135deg,#8b5cff,#6d4cff)", "trophy", u.credits_earned, t("ce"))}${stat("linear-gradient(135deg,#10b981,#14b8a6)", "users", u.referrals, t("refs"))}${stat("linear-gradient(135deg,#ec4899,#f43f5e)", "tasks", u.tasks_done, t("tdone"))}</div>
+  <button class="card promo" style="margin-top:14px" data-a="go" data-t="wallet"><span style="color:var(--org)">${ic("gift", 38)}</span><div style="flex:1"><b style="font-size:19px">${t("haveP")}</b><br><small style="color:var(--mut)">${t("tapP")}</small></div><span style="color:var(--org)">${ic("chev", 26)}</span></button>
+  <h3 class="sec">${t("menu")}</h3><div class="menu">
+  ${mi("#5b3fd0", "users", "invite", t("m_inv"), t("m_invs"))}${mi("#6d3df0", "send", "mych", t("m_ch"), t("m_chs"))}${mi("#a3195b", "shield", "badges", t("m_bd"), t("m_bds"))}${mi("#2d3a9c", "trophy", "leaders", t("m_lb"), t("m_lbs"))}
+  ${u.can_publish ? mi("#b86a12", "up", "publish", t("publish"), t("publishsub")) : mi("#b86a12", "tag", "seller", t("sellfiles"), t("sellsub", { n: S.cfg.seller_fee }))}
+  ${mi("#26308f", "bag", "purchases", t("m_pur"), t("m_purs"))}${mi("#0f7a62", "help", "requests", t("m_req"), t("m_reqs"))}${mi("#3b30bd", "info", "lang", t("m_lang"), "English / বাংলা")}
+  ${mi("#b3431a", "flame", "reminder", t("m_rem"), u.reminder ? "On. A bot message once a day" : "Off")}${mi("#b8770f", "help", "how", t("m_how"), t("m_hows"))}${mi("#0f7a62", "bot", "support", t("m_sup"), "@" + S.cfg.support)}</div>
+  ${u.can_publish ? `<h3 class="sec">${t("myup")}</h3>${up.length ? `<div class="stack">${up.map(f => `<div class="card row sp"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f.title)}</b><br><small style="color:var(--mut)">${f.ftype} · ${fsize(f.size)} · ↓ ${f.downloads} · ${f.price_cr} cr · ★ ${f.price_stars}${f.status !== "active" ? " · removed" : ""}</small></div>${f.status === "active" ? `<button class="price" style="color:var(--rose);border-color:#fb718566;background:rgba(251,113,133,.1)" data-a="delup" data-id="${f.id}">Delete</button>` : ""}</div>`).join("")}</div>` : emptyBox(t("noup"))}` : ""}`;
+}
+
+/* ---------- রেন্ডার ---------- */
+const PAGES = { home: pHome, files: pFiles, tasks: pTasks, wallet: pWallet, profile: pProfile };
+async function render() {
+  header(); nav();
+  const v = $("#view"); v.innerHTML = loading();
+  try {
+    v.innerHTML = await PAGES[S.tab]();
+    if (S.tab === "files") loadFiles();
+  } catch (e) { v.innerHTML = emptyBox(e.message); }
+}
+async function refresh() { try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; } catch (e) {} await render(); }
+function go(tab) { S.tab = tab; closeSheet(); window.scrollTo(0, 0); render(); }
+
+/* ---------- পেমেন্ট ---------- */
+function pay(r) {
+  if (tg && tg.openInvoice) tg.openInvoice(r.link, st => {
+    if (st === "paid") { toast("Payment received ✓", "ok"); closeSheet(); setTimeout(refresh, 2000); setTimeout(refresh, 6000); }
+    else if (st === "cancelled" || st === "failed") toast("Payment cancelled");
+  }); else window.open(r.link, "_blank");
+}
+
+/* ---------- শিট (পপ-আপ) ---------- */
+function sSeller() {
+  openSheet(`<h3>${t("sellfiles")}</h3><p class="lead">Become a seller and earn from every sale</p>
+  <div class="step"><i>1</i>Pay the one-time seller fee of ${S.cfg.seller_fee} Stars</div><div class="step"><i>2</i>Admin reviews your request</div><div class="step"><i>3</i>Upload files and set credit and Stars prices</div>
+  <div class="note">${ic("shield", 20)}<span>If admin declines your request, the ${S.cfg.seller_fee} Stars are refunded to you automatically.</span></div>
+  <button class="btn main wide" data-a="payseller">${ic("starO", 18)} Pay ${S.cfg.seller_fee} Stars and request</button>`);
+}
+function sPublish() {
+  openSheet(`<h3>${t("publish")}</h3><p class="lead">${t("publishsub")} · max ${S.cfg.max_mb} MB</p>
+  <label class="lbl">Title</label><input id="pt" maxlength="80" placeholder="e.g. Telegram anti-spam script">
+  <div class="duo"><div><label class="lbl">Price (credits)</label><input id="pcr" type="number" min="0" value="10" inputmode="numeric"></div><div><label class="lbl">Price (Stars, optional)</label><input id="pst" type="number" min="0" value="0" inputmode="numeric"></div></div>
+  <label class="lbl">File</label><input id="pf" type="file">
+  <div class="note">${ic("shield", 20)}<span>Only upload files you own or have the right to sell. Reported or harmful files are removed.</span></div>
+  <button class="btn main wide" data-a="dopublish">${ic("up", 18)} Publish</button>`);
+}
+function sSellStars() {
+  const c = S.cfg; S.sell = { stars: c.sell_options[1] || c.sell_options[0], country: "BD", method: "bKash" };
+  const draw = () => {
+    const s = S.sell, recv = s.country === "BD" ? fmt(Math.round(s.stars * c.bdt_per_usd / c.stars_per_usd)) + " ৳" : "$" + (s.stars / c.stars_per_usd).toFixed(2);
+    openSheet(`<h3>${t("sellstars")}</h3><p class="lead">${c.stars_per_usd} ★ = $1 · ${c.bdt_per_usd} ৳</p>
+    <div class="opts">${c.sell_options.map(n => `<button class="${s.stars === n ? "on" : ""}" data-a="ss" data-k="stars" data-v="${n}">${fmt(n)} ★</button>`).join("")}</div>
+    <div class="recv"><span style="color:var(--mut)">You receive</span><b>${recv}</b></div>
+    <div class="opts"><button class="${s.country === "BD" ? "on" : ""}" data-a="ss" data-k="country" data-v="BD">Bangladesh</button><button class="${s.country === "OTHER" ? "on" : ""}" data-a="ss" data-k="country" data-v="OTHER">Other country</button></div>
+    ${s.country === "BD" ? `<div class="opts">${["bKash", "Nagad", "Rocket"].map(m => `<button class="${s.method === m ? "on" : ""}" data-a="ss" data-k="method" data-v="${m}">${m}</button>`).join("")}</div><label class="lbl">${s.method} number</label><input id="sacc" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" value="${esc(s.acc || "")}">`
+      : `<label class="lbl">Binance Pay ID or email</label><input id="sacc" placeholder="Pay ID / email" value="${esc(s.acc || "")}">`}
+    <button class="btn main wide" style="margin-top:14px" data-a="paysell">Sell ${fmt(s.stars)} ★ · get ${recv}</button>
+    <p class="fine">You pay the Stars inside Telegram. Our team sends the money to your account after a quick check. If a request is rejected, your Stars are returned automatically.</p>`);
+  };
+  S.drawSell = draw; draw();
+}
+function sMoney(kind) {
+  const c = S.cfg, u = S.me;
+  if (kind === "exchange") openSheet(`<h3>${t("exchange")}</h3><p class="lead">${c.exchange} credits = 1 Star</p><label class="lbl">Credits to exchange (you have ${fmt(u.credits)})</label><input id="xc" type="number" inputmode="numeric" min="${c.exchange}" step="${c.exchange}" value="${c.exchange}"><button class="btn main wide" style="margin-top:14px" data-a="doexchange">${t("exchange")}</button>`);
+  else openSheet(`<h3>${t("withdraw")}</h3><p class="lead">Fee ${c.fee}% · minimum ${c.min_withdraw} Stars · you have ${fmt(u.stars)} ★</p><label class="lbl">Stars to withdraw</label><input id="ws" type="number" inputmode="numeric" min="${c.min_withdraw}" value="${Math.min(u.stars, 100)}">
+    <div class="opts" style="margin-top:12px">${["bKash", "Nagad", "Rocket"].map((m, i) => `<button class="${i ? "" : "on"}" data-a="wm" data-v="${m}">${m}</button>`).join("")}</div><label class="lbl">Mobile number</label><input id="wa" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX">
+    <button class="btn main wide" style="margin-top:14px" data-a="dowithdraw">${t("withdraw")}</button>`);
+  S.wm = "bKash";
+}
+async function sList(kind) {
+  if (kind === "leaders") { const r = await api("/leaderboard"); const blk = (ti, a) => `<h3 style="margin:12px 0 4px;font-size:18px">${ti}</h3>` + (a.length ? a.map((x, i) => `<div class="lb"><span class="rank ${i ? "" : "r1"}">${i + 1}</span><b>${esc(x.name)}</b><em>${x.n}</em></div>`).join("") : `<p class="fine">No data yet.</p>`); openSheet(`<h3>${t("m_lb")}</h3>${blk("Top referrers", r.referrers)}${blk("Top sellers (sales)", r.sellers)}`); }
+  if (kind === "badges") { const r = await api("/badges"); openSheet(`<h3>${t("m_bd")}</h3><p class="lead">${t("m_bds")}</p>` + r.badges.map(b => `<div class="lb"><span class="rank" style="${b.earned ? "background:var(--mint)" : "opacity:.4"}">${b.earned ? "✓" : "🔒"}</span><div style="flex:1"><b style="display:block">${b.name}</b><small style="color:var(--mut)">${b.how}</small></div>${b.earned ? `<button class="jbtn" data-a="bhide" data-id="${b.id}">${b.hidden ? "Show" : "Hide"}</button>` : ""}</div>`).join("")); }
+  if (kind === "bell") { const r = await api("/notifications"); S.me.unread = 0; header(); openSheet(`<h3>Notifications</h3>` + (r.items.length ? r.items.map(x => `<div class="lb"><div style="flex:1"><b style="white-space:normal;display:block">${esc(x.text)}</b><small style="color:var(--mut)">${ago2(x.created_at)}</small></div></div>`).join("") : emptyBox("Nothing yet"))); }
+  if (kind === "how") openSheet(`<h3>${t("m_how")}</h3><div class="gap"><p><b>Credits</b> are used inside the app to buy files. Earn them with daily bonus, tasks and invites, or top up with Stars.</p><p><b>Stars</b> are Telegram’s in-app currency. Pay them when you top up, buy a file with Stars, or become a seller.</p><p><b>Sellers</b> keep what buyers pay. Stars earned can be withdrawn (${S.cfg.fee}% fee) after admin review.</p><div class="note">${ic("shield", 20)}<span>Staying safe: files are uploaded by other users. Check what you download, never share passwords, and use Report on anything suspicious.</span></div></div>`);
+  if (kind === "lang") openSheet(`<h3>${t("m_lang")}</h3><div class="opts" style="margin-top:14px"><button class="${S.me.lang === "en" ? "on" : ""}" data-a="setlang" data-v="en">English</button><button class="${S.me.lang === "bn" ? "on" : ""}" data-a="setlang" data-v="bn">বাংলা</button></div>`);
+}
+function sRate(id) { S.rate = 0; S.rid = id; openSheet(`<h3>${t("rate")}</h3><p class="lead">Only buyers can rate a file.</p><div class="stars-in">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-v="${n}" aria-label="${n} stars">★</button>`).join("")}</div><button class="btn main wide" data-a="dorate">Submit rating</button>`); }
+function sReport(id) { S.rid = id; openSheet(`<h3>${t("report")}</h3><p class="lead">Tell us what is wrong with this file.</p><textarea id="rr" rows="4" maxlength="300" placeholder="e.g. Contains malware / not working / copied"></textarea><button class="btn main wide" style="margin-top:12px" data-a="doreport">Send report</button>`); }
+function sAddChannel() { openSheet(`<h3>${t("addch")}</h3><p class="lead">You have ${S.slotsNow ?? S.me.slots} slots. Each slot brings one member who joins your channel.</p><label class="lbl">Public channel username</label><input id="cu" placeholder="@mychannel"><label class="lbl">Slots to use</label><input id="cs" type="number" min="1" value="1" inputmode="numeric"><div class="note">${ic("shield", 20)}<span>Add this bot as an admin of your channel so joins can be verified. Admin approves new channels before they go live.</span></div><button class="btn main wide" data-a="doaddch">Submit channel</button>`); }
+
+/* ---------- ক্লিক হ্যান্ডলার ---------- */
+const A = {
+  go: d => go(d.t), bell: () => sList("bell"), leaders: () => sList("leaders"), badges: () => sList("badges"), how: () => sList("how"), lang: () => sList("lang"),
+  seller: sSeller, publish: sPublish, sellstars: sSellStars, exchange: () => sMoney("exchange"), withdraw: () => sMoney("withdraw"), addch: sAddChannel,
+  purchases: () => { S.ftab = "library"; S.ftype = ""; go("files"); }, requests: () => { S.ftab = "market"; S.ftype = "REQ"; go("files"); },
+  support: () => { const l = "https://t.me/" + S.cfg.support; tg ? tg.openTelegramLink(l) : window.open(l); },
+  mych: () => go("tasks"), invite: () => { go("wallet"); setTimeout(() => { const e = $("#refcard"); e && e.scrollIntoView({ behavior: "smooth" }); }, 600); },
+  cat: d => { S.ftab = "market"; S.ftype = d.c; go("files"); },
+  ftab: d => { S.ftab = d.v; if (d.v === "library") S.ftype = ""; render(); }, ftype: d => { S.ftype = d.v; if (S.ftab === "library" && d.v === "saved") S.ftab = "market"; render(); },
+  daily: () => guard(async () => { const r = await api("/daily/claim", {}); toast(`+${r.got} credits · ${r.streak}-day streak 🔥`, "ok"); refresh(); }),
+  reminder: () => guard(async () => { await api("/reminder", { on: !S.me.reminder }); S.me.reminder = !S.me.reminder; toast(S.me.reminder ? "Daily reminder on" : "Daily reminder off"); render(); }),
+  setlang: d => guard(async () => { await api("/lang", { lang: d.v }); S.me.lang = d.v; closeSheet(); render(); }),
+  save: (d, el) => guard(async () => { const r = await api(`/files/${d.id}/save`, {}); el.classList.toggle("on", r.saved); toast(r.saved ? "Saved ♥" : "Removed from saved"); if (S.ftype === "saved") loadFiles(); }),
+  rate: d => sRate(d.id), report: d => sReport(d.id),
+  star: d => { S.rate = +d.v; document.querySelectorAll(".stars-in button").forEach((b, i) => b.classList.toggle("on", i < S.rate)); },
+  dorate: () => guard(async () => { if (!S.rate) return toast("Choose a star rating", "err"); await api(`/files/${S.rid}/rate`, { stars: S.rate }); closeSheet(); toast("Thanks for rating!", "ok"); loadFiles(); }),
+  doreport: () => guard(async () => { await api(`/files/${S.rid}/report`, { reason: $("#rr").value }); closeSheet(); toast("Report sent. Thank you.", "ok"); }),
+  buy: (d) => guard(async () => { const r = await api(`/files/${d.id}/buy`, { method: d.m }); if (r.link) return pay(r); toast(r.sent ? "Purchased! File sent to your chat ✓" : "Purchased! Tap “Send to chat”.", "ok"); refresh(); }),
+  send: d => guard(async () => { await api(`/files/${d.id}/send`, {}); toast("File sent to your Telegram chat ✓", "ok"); }),
+  dopublish: () => guard(async () => { const f = $("#pf").files[0], fd = new FormData(); fd.append("title", $("#pt").value); fd.append("price_cr", $("#pcr").value); fd.append("price_stars", $("#pst").value); if (f) fd.append("file", f); const b = document.querySelector("[data-a=dopublish]"); b.disabled = true; b.textContent = "Uploading…"; try { await api("/files/publish", fd); closeSheet(); toast("Published ✓", "ok"); go("profile"); } finally { b.disabled = false; b.textContent = "Publish"; } }),
+  delup: d => { if (confirm("Delete this file?")) guard(async () => { await api(`/my/uploads/${d.id}/delete`, {}); toast("Deleted"); render(); }); },
+  payseller: () => guard(async () => pay(await api("/invoice", { kind: "seller" }))),
+  topup: d => guard(async () => pay(await api("/invoice", { kind: "topup", pkg: +d.i }))),
+  ss: d => { S.sell[d.k] = d.k === "stars" ? +d.v : d.v; if (d.k === "country") S.sell.method = d.v === "BD" ? "bKash" : "Binance"; const e = $("#sacc"); if (e) S.sell.acc = e.value; S.drawSell(); },
+  paysell: () => guard(async () => pay(await api("/invoice", { kind: "sellstars", stars: S.sell.stars, country: S.sell.country, method: S.sell.method, account: $("#sacc").value }))),
+  doexchange: () => guard(async () => { const r = await api("/exchange", { credits: +$("#xc").value }); closeSheet(); toast(`Exchanged → ${r.stars} ★`, "ok"); refresh(); }),
+  wm: (d, el) => { S.wm = d.v; el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); },
+  dowithdraw: () => guard(async () => { const r = await api("/withdraw", { stars: +$("#ws").value, method: S.wm, account: $("#wa").value }); closeSheet(); toast(`Request sent · ${r.bdt} ৳ after fee`, "ok"); refresh(); }),
+  promo: () => guard(async () => { const r = await api("/promo", { code: $("#pc").value }); toast(`+${r.credits} credits 🎉`, "ok"); refresh(); }),
+  copy: d => { navigator.clipboard && navigator.clipboard.writeText(d.v).then(() => toast("Link copied", "ok"), () => toast(d.v)); },
+  share: d => { const l = "https://t.me/share/url?url=" + encodeURIComponent(d.v) + "&text=" + encodeURIComponent("Join me on " + S.cfg.brand); tg ? tg.openTelegramLink(l) : window.open(l); },
+  joinopen: d => { S.opened.add(+d.id); tg ? tg.openTelegramLink(d.l) : window.open(d.l); render(); },
+  verify: d => guard(async () => { const r = await api("/tasks/join", { channel_id: +d.id }); toast(`+${r.reward} credits ✓`, "ok"); S.opened.delete(+d.id); refresh(); }),
+  tfilter: (d, el) => { el.parentNode.querySelectorAll(".fchip").forEach(b => b.classList.toggle("on", b === el)); document.querySelectorAll("#chlist .chan").forEach(x => x.style.display = !d.v || x.dataset.k === d.v ? "" : "none"); },
+  ad: () => guard(async () => { const r = await api("/ad/start", {}); tg ? tg.openLink(r.url) : window.open(r.url); toast(`Stay on the ad for ${r.wait}s…`); setTimeout(() => guard(async () => { await api("/ad/claim", {}); toast(`+${S.cfg.ad_reward} credits ✓`, "ok"); refresh(); }), (r.wait + 1) * 1000); }),
+  doaddch: () => guard(async () => { await api("/channels/add", { username: $("#cu").value, slots: +$("#cs").value }); closeSheet(); toast("Submitted for review ✓", "ok"); refresh(); }),
+  reqnew: () => guard(async () => { await api("/requests/new", { text: $("#rq").value }); toast("Request posted", "ok"); loadFiles(); }),
+  vote: d => guard(async () => { await api(`/requests/${d.id}/vote`, {}); loadFiles(); }),
+  bhide: d => guard(async () => { await api("/badges/toggle", { id: d.id }); sList("badges"); }),
+};
+document.addEventListener("click", e => {
+  if (e.target.id === "sbg") return closeSheet();
+  const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+  const f = A[el.dataset.a]; if (f) f(el.dataset, el);
+});
+let qt;
+document.addEventListener("input", e => {
+  if (e.target.id === "fq") { clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.trim(); loadFiles(); }, 300); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "hq") { S.q = e.target.value.trim(); S.ftab = "market"; S.ftype = ""; go("files"); }
+  if (e.key === "Escape") closeSheet();
+});
+
+/* ---------- শুরু ---------- */
+(async function boot() {
+  if (!INIT && !DEV) { $("#view").innerHTML = `<div class="empty">${ic("lock", 56)}<p>Open this app from Telegram.</p></div>`; return; }
+  try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; document.title = r.cfg.brand; } catch (e) { $("#view").innerHTML = emptyBox(e.message); return; }
+  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param; if (sp === "wallet") S.tab = "wallet";
+  render();
+})();
+</script>
+</body>
+</html>
