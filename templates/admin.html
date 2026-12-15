@@ -98,6 +98,25 @@
     input[type=number]{width:92px}
     .row label,.row input:not([type=checkbox]),.row .btn{flex:1 1 100%}
   }
+  /* ---- কন্ট্রোল সেন্টার: প্রতিটা কাজের আলাদা রঙিন বাটন ---- */
+  .ctlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .ctl{--a:#f6e3a1;--b:#d4a93f;position:relative;display:flex;align-items:center;gap:13px;padding:14px 15px;border-radius:18px;border:1.5px solid transparent;
+       background:linear-gradient(150deg,color-mix(in srgb,var(--a) 16%,#14120d),#100e0a) padding-box,linear-gradient(135deg,var(--a),var(--b)) border-box;
+       transition:transform .15s,box-shadow .15s;box-shadow:0 10px 26px -18px #000}
+  .ctl:hover,.ctl:active{transform:translateY(-2px);box-shadow:0 14px 30px -16px var(--a)}
+  .ctl .ci{flex:none;width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,var(--a),var(--b));
+       box-shadow:0 8px 18px -10px var(--a)}
+  .ctl .ct{display:grid;gap:2px;min-width:0}
+  .ctl .ct b{font-size:16px;font-weight:700;background:none;-webkit-background-clip:initial;color:var(--ink);line-height:1.25}
+  .ctl .ct small{color:var(--mut);font-size:12.5px;line-height:1.35}
+  .ctl .bdg{position:absolute;top:-7px;right:-5px;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#ef4468;color:#fff;font-style:normal;font-weight:800;font-size:13px;display:grid;place-items:center;box-shadow:0 4px 12px -4px #ef4468}
+  .c1{--a:#22d3ee;--b:#3b82f6}.c2{--a:#ec4899;--b:#fb7185}.c3{--a:#fbbf24;--b:#fb923c}.c4{--a:#34d399;--b:#2dd4bf}
+  .c5{--a:#a78bfa;--b:#ec4899}.c6{--a:#fb923c;--b:#f43f5e}.c7{--a:#a3e635;--b:#34d399}.c8{--a:#60a5fa;--b:#22d3ee}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+  .pills .pill{padding:8px 15px;border-radius:99px;border:1px solid var(--line);color:var(--mut);font-weight:600;background:var(--panel)}
+  .pills .pill.on{color:#1a1203;border:0;background:linear-gradient(135deg,#f6e3a1,#d4a93f)}
+  .bcard:target{outline:2px solid var(--gold)}
+  @media(max-width:760px){.ctlgrid{grid-template-columns:1fr 1fr;gap:10px}.ctl{flex-direction:column;align-items:flex-start;padding:13px}.ctl .ci{width:42px;height:42px;font-size:21px}}
   .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
   .bcard{display:grid;gap:10px}
   .blabel{font-weight:600}
@@ -126,7 +145,22 @@
 {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
 
 {% if tab == 'dash' %}
-  <h2>Dashboard</h2>
+  <h2>Control center</h2>
+  <p class="mut">One button for every job. Tap a button to edit that part — a red number means something is waiting for you.</p>
+  {% set ns = namespace(i=0) %}
+  {% for sec, items in control %}
+    <h3>{{ sec }}</h3>
+    <div class="ctlgrid">
+    {% for ico, title, desc, href, bkey in items %}{% set ns.i = ns.i + 1 %}
+      <a class="ctl c{{ (ns.i - 1) % 8 + 1 }}" href="{{ href }}">
+        <span class="ci">{{ ico }}</span>
+        <span class="ct"><b>{{ title }}</b><small>{{ desc }}</small></span>
+        {% if bkey and badges[bkey] %}<em class="bdg">{{ badges[bkey] }}</em>{% endif %}
+      </a>
+    {% endfor %}
+    </div>
+  {% endfor %}
+  <h3>Overview</h3>
   <div class="grid">{% for label, val in stats %}<div class="card"><b>{{ val }}</b><span>{{ label }}</span></div>{% endfor %}</div>
 
 {% elif tab == 'banners' %}
@@ -134,7 +168,7 @@
   <p class="mut">Put a picture behind any card in the mini app. Upload and it shows instantly; remove it and the card goes back to its animated colour design. JPG, PNG, WEBP or GIF, max 4 MB. Wide pictures (about 900×400) look best.</p>
   <div class="bgrid">
   {% for s in slots %}
-    <div class="card bcard">
+    <div class="card bcard" id="slot-{{ s.slot }}">
       <div class="bprev" {% if s.v %}style="background-image:url('/banner/{{ s.slot }}?v={{ s.v }}')"{% endif %}>{% if not s.v %}<span class="mut">No banner</span>{% endif %}</div>
       <div class="blabel">{{ s.label }}</div>
       <form class="row" method="post" action="/admin/banner" enctype="multipart/form-data">
@@ -173,8 +207,12 @@
 {% elif tab == 'settings' %}
   <h2>Settings</h2>
   <p class="mut">Everything here can be changed live from inside the bot — it applies instantly, no restart. Secrets (bot token, passwords, admin IDs) stay in <code>.env</code> for safety.</p>
-  <form method="post" action="/admin/do" id="sform">{{ head('settings_save') }}
-  {% for grp, items in groups.items() %}
+  <div class="pills">
+    <a class="pill {{ 'on' if not group }}" href="/admin?tab=settings">All</a>
+    {% for grp in groups %}<a class="pill {{ 'on' if group == grp }}" href="/admin?tab=settings&g={{ grp|urlencode }}">{{ grp }}</a>{% endfor %}
+  </div>
+  <form method="post" action="/admin/do" id="sform">{{ head('settings_save') }}<input type="hidden" name="g" value="{{ group }}">
+  {% for grp, items in groups.items() %}{% if not group or group == grp %}
     <h3>{{ grp }}</h3>
     <div class="card"><div class="sgrp">
     {% for it in items %}
@@ -187,10 +225,11 @@
       </label>
     {% endfor %}
     </div></div>
-  {% endfor %}
+  {% endif %}{% endfor %}
   <div class="savebar"><button class="btn main">Save changes</button><span class="mut">Live instantly</span></div>
   </form>
 
+  {% if not group or group == 'Brand' %}
   <h3>Welcome picture</h3>
   <div class="card">
     <p class="mut" style="margin-top:0">Shown above the welcome message when someone presses /start. Currently: <b>{{ 'set' if has_photo else 'none' }}</b>. (JPG or PNG, max 5 MB.)</p>
@@ -201,7 +240,9 @@
       {% if has_photo %}<button class="btn danger" name="remove" value="1" formnovalidate>Remove</button>{% endif %}
     </form>
   </div>
+  {% endif %}
 
+  {% if not group %}
   <h3>Admins &amp; bot</h3>
   <div class="card">
     <p class="mut" style="margin-top:0">Admin access is given to the Telegram IDs in <code>ADMIN_IDS</code> (currently <b>{{ admin_ids|length }}</b>), and to anyone you set to role <b>admin</b> in the Users tab. Only they see the Admin button in the app, and only they can open this panel.</p>
@@ -210,6 +251,7 @@
       <form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Reset ALL settings to .env / default values?')">{{ head('settings_reset') }}<button class="btn danger">Reset all settings</button></form>
     </div>
   </div>
+  {% endif %}
 
 {% elif tab == 'sellers' %}
   <h2>Seller requests</h2>
@@ -294,6 +336,23 @@
             <label class="mut">Spots left<br><input type="number" name="spots" value="{{ r.spots }}" min="0"></label>
             <button class="btn ok">Save</button></form></details>{% endif %}</td></tr>
     {% else %}<tr><td colspan="8" class="empty">No channels yet.</td></tr>{% endfor %}
+  </table></div>
+
+{% elif tab == 'force' %}
+  <h2>Force join</h2>
+  <p class="mut">Users must join these channels before they can use the app. <b>Public channel</b>: they join directly and the bot checks it (bot must be an admin there). <b>Private channel</b>: they send a <b>join request</b>; the bot remembers it and (if enabled in Settings → Force join) approves it automatically. For a private channel the bot needs the “Invite users” admin right so it can make the request link, or paste a link you made with “Request admin approval” turned on.</p>
+  <form class="row" method="post" action="/admin/do">{{ head('force_add') }}
+    <label>Username or chat ID<input name="chat_ref" placeholder="@mychannel or -1001234567890" required></label>
+    <label>Title<input name="title" placeholder="Shown to users"></label>
+    <label>Type<select name="kind"><option value="public">Public — direct join</option><option value="private">Private — join request</option></select></label>
+    <label>Invite link (private, optional)<input name="link" placeholder="https://t.me/+abc… (blank = bot makes one)"></label>
+    <button class="btn main">Add channel</button></form>
+  <div class="tbl"><table>
+    <tr><th>Channel</th><th>Type</th><th>Join requests</th><th>Status</th><th></th></tr>
+    {% for r in rows %}<tr><td><b>{{ r.title }}</b><br><span class="mut">{{ r.chat_ref }}</span></td><td>{{ r.kind }}</td><td>{{ r.reqs }}</td>
+      <td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
+      <td>{% if r.status == 'active' %}{{ act('force_off', r.id, 'Turn off', 'danger') }}{% else %}{{ act('force_on', r.id, 'Turn on', 'ok') }}{% endif %}{{ act('force_del', r.id, 'Delete', 'danger') }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No force-join channels yet — everyone can use the app freely.</td></tr>{% endfor %}
   </table></div>
 
 {% elif tab == 'promos' %}
