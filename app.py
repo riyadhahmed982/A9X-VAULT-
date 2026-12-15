@@ -181,6 +181,10 @@ def api(rule, methods=("GET",)):
                 return jsonify(error="Open this app from Telegram."), 401
             if u["banned"]:
                 return jsonify(error="Your account is blocked."), 403
+            if rule not in FORCE_EXEMPT:
+                miss = force_missing(u)
+                if miss:
+                    return jsonify(error="Join our channels to continue.", force=miss), 403
             try:
                 res = fn(u, *a, **kw)
             except ApiError as e:
@@ -189,6 +193,70 @@ def api(rule, methods=("GET",)):
         app.add_url_rule("/api" + rule, fn.__name__, wrapper, methods=list(methods))
         return wrapper
     return deco
+
+
+
+# ---------------------------------------------------------------- ফোর্স-জয়েন চ্যানেল
+_force_ok = {}  # (user_id, force_id) -> যাচাইয়ের সময়; ৫ মিনিট ক্যাশ যেন প্রতি রিকোয়েস্টে টেলিগ্রামে না যেতে হয়
+FORCE_EXEMPT = ("/me", "/force/check")
+
+
+def force_link(ch):
+    if ch["link"]:
+        return ch["link"]
+    ref = (ch["chat_ref"] or "").lstrip("@")
+    return "https://t.me/" + ref if ref and not ref.startswith("-") else ""
+
+
+def force_view(ch):
+    return {"id": ch["id"], "title": ch["title"], "kind": ch["kind"], "link": force_link(ch)}
+
+
+def force_missing(u):
+    """ইউজার যে ফোর্স চ্যানেলগুলোতে এখনো ঢোকেনি সেগুলোর তালিকা। অ্যাডমিন সবসময় পার।"""
+    if u["role"] == "admin":
+        return []
+    c = db.get()
+    chans = db.rows(c, "SELECT * FROM force_channels WHERE status='active' ORDER BY id")
+    out = []
+    for ch in chans:
+        key = (u["id"], ch["id"])
+        if time.time() - _force_ok.get(key, 0) < 300:
+            continue
+        ok = None
+        if c.execute("SELECT 1 FROM force_requests WHERE user_id=? AND force_id=?", key).fetchone():
+            ok = True  # প্রাইভেট চ্যানেলে রিকোয়েস্ট পাঠানো হয়ে গেছে
+        else:
+            ok = tg.is_member(ch["chat_ref"], u["id"])
+            if ok is None:
+                ok = True  # বট অ্যাডমিন না হলে যাচাই করা যায় না — ইউজারকে আটকে না রেখে ছেড়ে দিই
+        if ok:
+            _force_ok[key] = time.time()
+        else:
+            out.append(force_view(ch))
+    return out
+
+
+def on_join_request(jr):
+    """প্রাইভেট চ্যানেলে কেউ জয়েন রিকোয়েস্ট পাঠালে — মনে রাখি, চাইলে নিজেই অ্যাপ্রুভ করি।"""
+    chat, uid = jr.get("chat", {}), jr.get("from", {}).get("id")
+    if not uid:
+        return
+    c = db.get()
+    for ch in db.rows(c, "SELECT * FROM force_channels WHERE status='active'"):
+        ref = (ch["chat_ref"] or "").strip().lower()
+        if ref == str(chat.get("id")) or (chat.get("username") and ref == "@" + chat["username"].lower()):
+            c.execute("INSERT OR IGNORE INTO force_requests(user_id,force_id,created_at) VALUES(?,?,?)", (uid, ch["id"], now()))
+            _force_ok[(uid, ch["id"])] = time.time()
+            if config.FORCE_AUTO_APPROVE:
+                tg.call("approveChatJoinRequest", chat_id=chat["id"], user_id=uid)
+
+
+@api("/force/check", ("POST",))
+def api_force_check(u):
+    for k in [k for k in _force_ok if k[0] == u["id"]]:
+        _force_ok.pop(k, None)  # নতুন করে যাচাই
+    return {"force": force_missing(u)}
 
 
 def user_view(u):
@@ -207,6 +275,15 @@ def user_view(u):
     }
 
 
+def hosting_plans():
+    out = []
+    for line in (config.HOSTING_PLANS or "").splitlines():
+        p = [x.strip() for x in line.split("|")]
+        if p and p[0]:
+            out.append({"name": p[0][:60], "price": (p[1] if len(p) > 1 else "")[:30], "info": (p[2] if len(p) > 2 else "")[:160]})
+    return out[:12]
+
+
 def cfg_view():
     return {
         "brand": config.BRAND, "tagline": config.TAGLINE, "support": config.SUPPORT_USERNAME,
@@ -219,12 +296,16 @@ def cfg_view():
         "ref_credits": config.REFERRAL_CREDITS, "ref_slots": config.REFERRAL_SLOTS,
         "daily": config.DAILY_BONUS, "streak_bonus": config.STREAK_BONUS, "bot": config.BOT_USERNAME,
         "banners": banner_versions(),
+        "hosting": {"on": config.HOSTING_ENABLED, "title": config.HOSTING_TITLE, "sub": config.HOSTING_SUB,
+                    "url": config.HOSTING_URL, "plans": hosting_plans()},
     }
 
 
 
 # ---------------------------------------------------------------- ব্যানার (অ্যাডমিন প্যানেল থেকে বদলানো যায়)
 BANNER_SLOTS = [
+    ("logo", "App logo · top-left icon (square picture, e.g. 256×256)"),
+    ("hosting", "Home · Hosting card"),
     ("wallet", "Home · Pay with Stars card"),
     ("publish", "Home · Publish / Sell files card"),
     ("sellstars", "Home · Sell your Stars card"),
@@ -294,7 +375,9 @@ def webhook():
     upd = request.get_json(silent=True) or {}
     backup.auto_if_due()
     try:
-        if "pre_checkout_query" in upd:
+        if "chat_join_request" in upd:
+            on_join_request(upd["chat_join_request"])
+        elif "pre_checkout_query" in upd:
             on_precheckout(upd["pre_checkout_query"])
         elif "message" in upd:
             m = upd["message"]
@@ -481,7 +564,7 @@ def health():
 # ---------------------------------------------------------------- API: প্রোফাইল / হোম
 @api("/me")
 def api_me(u):
-    return {"user": user_view(u), "cfg": cfg_view()}
+    return {"user": user_view(u), "cfg": cfg_view(), "force": force_missing(u)}
 
 
 def file_list(u, where="", args=None, order="f.id DESC", limit=60):
@@ -1122,8 +1205,42 @@ def _dt(ts):
     return (datetime.datetime.utcfromtimestamp(ts) + datetime.timedelta(hours=config.TZ_OFFSET_HOURS)).strftime("%d %b, %H:%M")
 
 
-TABS = [("dash", "Dashboard"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
-        ("wd", "Withdrawals"), ("files", "Files & reports"), ("channels", "Channels"), ("promos", "Promo codes"),
+
+# কন্ট্রোল সেন্টার: প্রতিটা কাজের আলাদা বাটন (আইকন, নাম, ছোট বিবরণ, কোথায় যাবে, ব্যাজ-কী)
+CONTROL = [
+    ("Look & design", [
+        ("🖼", "Banners", "Pictures behind the home cards", "/admin?tab=banners", None),
+        ("🔰", "App logo", "Change the top-left logo", "/admin?tab=banners#slot-logo", None),
+        ("✍️", "Brand & welcome", "Name, tagline, welcome message", "/admin?tab=settings&g=Brand", None),
+    ]),
+    ("Money", [
+        ("💳", "Packages & prices", "Credit packs, Stars rates, fees", "/admin?tab=settings&g=Money", None),
+        ("⭐", "Stars sales", "Approve users selling Stars", "/admin?tab=sales", "sales"),
+        ("💸", "Withdrawals", "Pay out seller earnings", "/admin?tab=wd", "wd"),
+        ("🎟", "Promo codes", "Create and stop codes", "/admin?tab=promos", None),
+    ]),
+    ("Growth", [
+        ("🔒", "Force join", "Channels users must join first", "/admin?tab=force", None),
+        ("📣", "Channel tasks", "Join-for-credits channels", "/admin?tab=channels", "channels"),
+        ("🎁", "Rewards & ads", "Daily bonus, referral, ad reward", "/admin?tab=settings&g=Earning", None),
+        ("📢", "Broadcast", "Send a message to everyone", "/admin?tab=cast", None),
+    ]),
+    ("Files & hosting", [
+        ("📁", "Files & reports", "Remove or restore files", "/admin?tab=files", "reports"),
+        ("🖥", "Hosting card", "Title, link and plans", "/admin?tab=settings&g=Hosting", None),
+        ("📦", "Upload limits", "Maximum file size", "/admin?tab=settings&g=Files", None),
+        ("🙋", "File requests", "What users ask for", "/admin?tab=reqs", None),
+    ]),
+    ("People & safety", [
+        ("👥", "Users", "Search, balance, block", "/admin?tab=users", None),
+        ("🧑‍💼", "Seller requests", "Approve new resellers", "/admin?tab=sellers", "sellers"),
+        ("✅", "Join auto-approve", "Private channel requests", "/admin?tab=settings&g=Force join", None),
+        ("💾", "Backup & restore", "Download or restore all data", "/admin?tab=backup", None),
+    ]),
+]
+
+TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
+        ("wd", "Withdrawals"), ("files", "Files & reports"), ("channels", "Channels"), ("force", "Force join"), ("promos", "Promo codes"),
         ("reqs", "File requests"), ("cast", "Broadcast"),
         ("backup", "Backup & restore")]
 
@@ -1137,6 +1254,14 @@ def admin():
     q = lambda s, a=(): db.rows(c, s, a)
     one = lambda s, a=(): c.execute(s, a).fetchone()[0]
     if tab == "dash":
+        ctx["control"] = CONTROL
+        ctx["badges"] = {
+            "sellers": one("SELECT COUNT(*) FROM seller_requests WHERE status='pending'"),
+            "sales": one("SELECT COUNT(*) FROM star_sales WHERE status='pending'"),
+            "wd": one("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
+            "reports": one("SELECT COUNT(*) FROM reports WHERE status='open'"),
+            "channels": one("SELECT COUNT(*) FROM channels WHERE status='pending'"),
+        }
         ctx["stats"] = [
             ("Users", one("SELECT COUNT(*) FROM users")),
             ("New today", one("SELECT COUNT(*) FROM users WHERE created_at>?", (now() - 86400,))),
@@ -1185,8 +1310,12 @@ def admin():
             groups.setdefault(grp, []).append({"key": key, "type": typ, "label": label, "value": config.setting_text(key),
                                                "edited": key in saved})
         ctx["groups"] = groups
+        g = request.args.get("g", "")
+        ctx["group"] = g if g in groups else ""
         ctx["has_photo"] = bool(welcome_photo())
         ctx["admin_ids"] = config.ADMIN_IDS
+    elif tab == "force":
+        ctx["rows"] = q("SELECT f.*,(SELECT COUNT(*) FROM force_requests r WHERE r.force_id=f.id) AS reqs FROM force_channels f ORDER BY id DESC")
     elif tab == "banners":
         vers = banner_versions()
         ctx["slots"] = [{"slot": s, "label": l, "v": vers.get(s)} for s, l in BANNER_SLOTS]
@@ -1310,6 +1439,34 @@ def admin_action(act, f):
         flash("Done.", "ok")
     elif act == "report_done":
         c.execute("UPDATE reports SET status='closed' WHERE id=?", (rid,))
+    elif act == "force_add":
+        ref = f.get("chat_ref", "").strip()
+        kind = "private" if f.get("kind") == "private" else "public"
+        link = f.get("link", "").strip()
+        if not ref:
+            flash("Enter the channel username or chat ID.", "err")
+        else:
+            if kind == "private" and not link:  # বট অ্যাডমিন হলে রিকোয়েস্ট-লিংক নিজেই বানাই
+                r = tg.call("createChatInviteLink", chat_id=ref, creates_join_request=True, name="Force join")
+                if r.get("ok"):
+                    link = r["result"]["invite_link"]
+                else:
+                    flash("Could not create an invite link: " + r.get("description", "unknown error") +
+                          ". Make the bot an admin (with invite permission), or paste a link made with 'Request admin approval'.", "err")
+            if kind == "public" or link:
+                title = f.get("title", "").strip() or ref
+                c.execute("INSERT INTO force_channels(chat_ref,title,kind,link,status,created_at) VALUES(?,?,?,?,?,?)",
+                          (ref, title, kind, link or None, "active", now()))
+                _force_ok.clear()
+                flash("Force-join channel added.", "ok")
+    elif act in ("force_on", "force_off"):
+        c.execute("UPDATE force_channels SET status=? WHERE id=?", ("active" if act == "force_on" else "off", rid))
+        _force_ok.clear()
+    elif act == "force_del":
+        c.execute("DELETE FROM force_channels WHERE id=?", (rid,))
+        c.execute("DELETE FROM force_requests WHERE force_id=?", (rid,))
+        _force_ok.clear()
+        flash("Removed.", "ok")
     elif act == "chan_add":
         ref = f.get("chat_ref", "").strip()
         title = f.get("title", "").strip() or ref
@@ -1497,7 +1654,7 @@ def admin_do():
         admin_action(request.form.get("action", ""), request.form)
     except Exception as e:  # যেন প্যানেল না ভাঙে
         flash(f"Error: {e}", "err")
-    return redirect(url_for("admin", tab=request.form.get("tab", "dash"), q=request.form.get("q", "")))
+    return redirect(url_for("admin", tab=request.form.get("tab", "dash"), q=request.form.get("q", ""), g=request.form.get("g") or None))
 
 
 if __name__ == "__main__":
