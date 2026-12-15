@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS channels(id INTEGER PRIMARY KEY AUTOINCREMENT, chat_r
   link TEXT, reward INTEGER DEFAULT 2, spots INTEGER DEFAULT 0, joined INTEGER DEFAULT 0, owner_id INTEGER,
   status TEXT DEFAULT 'active', created_at INTEGER);
 CREATE TABLE IF NOT EXISTS channel_joins(user_id INTEGER, channel_id INTEGER, PRIMARY KEY(user_id,channel_id));
+CREATE TABLE IF NOT EXISTS force_channels(id INTEGER PRIMARY KEY AUTOINCREMENT, chat_ref TEXT, title TEXT,
+  kind TEXT DEFAULT 'public', link TEXT, status TEXT DEFAULT 'active', created_at INTEGER);
+CREATE TABLE IF NOT EXISTS force_requests(user_id INTEGER, force_id INTEGER, created_at INTEGER, PRIMARY KEY(user_id,force_id));
 CREATE TABLE IF NOT EXISTS promo(code TEXT PRIMARY KEY, credits INTEGER, max_uses INTEGER DEFAULT 0, used INTEGER DEFAULT 0,
   active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS promo_uses(code TEXT, user_id INTEGER, PRIMARY KEY(code,user_id));
