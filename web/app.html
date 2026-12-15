@@ -199,58 +199,75 @@ input:focus,textarea:focus{outline:2px solid #d4a93f}
 .mile span{background:rgba(127,212,176,.08)}
 .ring span{background:#15110a}
 
-/* ===== VIVID PREMIUM v2 — রঙিন অ্যানিমেটেড বর্ডার, প্রতিটি ফিচারের আলাদা রং, ব্যানার ===== */
-@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+/* ===== VIVID PREMIUM v3 — হালকা ও স্মুথ: স্ট্যাটিক রঙিন বর্ডার, ছোট চলমান রঙের ফোঁটা, কোনো ভারী ফিল্টার নেই ===== */
 :root{--c-cyan:#22d3ee;--c-blue:#3b82f6;--c-vio:#8b5cf6;--c-pink:#ec4899;--c-rose:#fb7185;--c-org:#fb923c;--c-gold:#fbbf24;--c-green:#34d399;--c-teal:#2dd4bf;--c-lime:#a3e635;--line:rgba(255,255,255,.10)}
-body{background:#07060c!important;background-attachment:fixed}
-.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.aurora i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(80px);opacity:.30;animation:drift 20s ease-in-out infinite alternate}
-.aurora i:nth-child(1){background:var(--c-vio);left:-28vmax;top:-22vmax}
-.aurora i:nth-child(2){background:var(--c-cyan);right:-30vmax;top:18vh;animation-delay:-6s;opacity:.22}
-.aurora i:nth-child(3){background:var(--c-pink);left:-20vmax;bottom:-30vmax;animation-delay:-11s;opacity:.24}
-.aurora i:nth-child(4){background:var(--c-gold);right:-26vmax;bottom:-18vmax;animation-delay:-15s;opacity:.16}
-@keyframes drift{to{transform:translate3d(9vmax,7vmax,0) scale(1.18)}}
-@keyframes spinang{to{--ang:360deg}}
-@keyframes flow{to{background-position:0 300%}}
+html{scroll-behavior:auto}
+body{background:#07060c!important;background-attachment:scroll!important}
+.aurora{position:fixed;inset:-15%;z-index:-1;pointer-events:none;will-change:transform;animation:drift 40s ease-in-out infinite alternate;
+  background:radial-gradient(38% 30% at 12% 10%,rgba(139,92,246,.30),transparent 70%),radial-gradient(34% 28% at 92% 30%,rgba(34,211,238,.20),transparent 70%),
+  radial-gradient(40% 32% at 8% 85%,rgba(236,72,153,.22),transparent 70%),radial-gradient(34% 28% at 95% 95%,rgba(251,191,36,.16),transparent 70%)}
+.aurora i{display:none}
+@keyframes drift{to{transform:translate3d(3%,2%,0)}}
+@keyframes hue{to{background-position:300% 0,300% 0}}
+@keyframes dotc{0%,100%{background:var(--a);box-shadow:0 0 9px var(--a)}33%{background:var(--b);box-shadow:0 0 9px var(--b)}66%{background:var(--c);box-shadow:0 0 9px var(--c)}}
 @keyframes sheen{0%{transform:translateX(-130%) skewX(-18deg)}60%,100%{transform:translateX(330%) skewX(-18deg)}}
-@keyframes hue{to{background-position:200% 0}}
 
-/* প্রতিটি কার্ডের নিজস্ব তিন রং + ঘূর্ণায়মান রঙিন বর্ডার + পাশে চলমান রঙের বার */
-.card{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-pink);position:relative;isolation:isolate;border-color:transparent!important;
-  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02)),#0d0b14;box-shadow:0 18px 40px -24px #000,0 0 30px -18px var(--a)}
-.card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;z-index:2;
-  background:conic-gradient(from var(--ang),var(--a),var(--b),var(--c),var(--a));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  animation:spinang 7s linear infinite;opacity:.85}
-.card::after{content:"";position:absolute;left:0;top:16%;bottom:16%;width:4px;border-radius:0 8px 8px 0;pointer-events:none;z-index:3;
-  background:linear-gradient(180deg,var(--a),var(--b),var(--c),var(--a));background-size:100% 300%;animation:flow 2.6s linear infinite;box-shadow:0 0 14px var(--a)}
+/* কার্ড: প্রতিটার নিজস্ব তিন রং, রঙিন বর্ডার, রঙিন ভেতর — আর বাঁ পাশে একটা ছোট চলমান রঙের ফোঁটা */
+.card{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-pink);
+  --bg1:color-mix(in srgb,var(--a) 20%,#0d0b14);--bg2:color-mix(in srgb,var(--c) 15%,#0a0910);
+  position:relative;border:1.5px solid transparent!important;
+  background:linear-gradient(150deg,var(--bg1),var(--bg2)) padding-box,linear-gradient(135deg,var(--a),var(--b),var(--c)) border-box;
+  box-shadow:0 10px 24px -16px #000}
+.card::after{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;pointer-events:none;
+  background:var(--a);box-shadow:0 0 9px var(--a);animation:dotc 3.2s linear infinite}
+.card::before{content:none}
 .card.hasbn{overflow:hidden}
-.bn{position:absolute;inset:0;z-index:-1;border-radius:inherit;background-size:cover;background-position:center;background-repeat:no-repeat}
-.bn::after{content:"";position:absolute;inset:0;background:linear-gradient(95deg,rgba(7,6,12,.82) 0%,rgba(7,6,12,.45) 55%,rgba(7,6,12,.15) 100%)}
-.hasbn h2,.hasbn h3,.hasbn b,.hasbn small,.hasbn p{text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.bnr{position:absolute;inset:0;z-index:0;border-radius:inherit;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
+.bnr::after{content:"";position:absolute;inset:0;background:linear-gradient(95deg,rgba(7,6,12,.82) 0%,rgba(7,6,12,.45) 55%,rgba(7,6,12,.12) 100%)}
+.hasbn>*:not(.bnr){position:relative;z-index:1}
+.hasbn h2,.hasbn h3,.hasbn b,.hasbn small,.hasbn p{text-shadow:0 2px 10px rgba(0,0,0,.75)}
 
-/* হোম কার্ডের আলাদা রং */
-.t-wallet{--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio);background:linear-gradient(150deg,#0b2a3f,#150e33 70%),#0d0b14}
+/* ব্যানার ছাড়া সাধারণ বক্সগুলোকে (প্রোমো, লেনদেন, রেফারার, প্যাকেজ…) ঘুরে ঘুরে আলাদা রঙ */
+:where(#view>.card,#view .stack>.card,#view .duo>.card):nth-child(6n+1){--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio)}
+:where(#view>.card,#view .stack>.card,#view .duo>.card):nth-child(6n+2){--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org)}
+:where(#view>.card,#view .stack>.card,#view .duo>.card):nth-child(6n+3){--a:var(--c-green);--b:var(--c-teal);--c:var(--c-cyan)}
+:where(#view>.card,#view .stack>.card,#view .duo>.card):nth-child(6n+4){--a:var(--c-gold);--b:var(--c-org);--c:var(--c-rose)}
+:where(#view>.card,#view .stack>.card,#view .duo>.card):nth-child(6n+5){--a:var(--c-vio);--b:var(--c-pink);--c:var(--c-cyan)}
+:where(#view>.card,#view .stack>.card,#view .duo>.card):nth-child(6n+6){--a:var(--c-lime);--b:var(--c-green);--c:var(--c-gold)}
+
+/* ওয়ালেটের টপ-আপ প্যাকেজ — প্রতিটার আলাদা উজ্জ্বল রং */
+.pk{min-height:0}
+.pk:nth-child(4n+1){--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio);--bg1:#0d3550;--bg2:#1b1250}
+.pk:nth-child(4n+2){--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org);--bg1:#521233;--bg2:#2a0f30}
+.pk:nth-child(4n+3){--a:var(--c-green);--b:var(--c-teal);--c:var(--c-lime);--bg1:#0a4a38;--bg2:#0b2a33}
+.pk:nth-child(4n+4){--a:var(--c-gold);--b:var(--c-org);--c:var(--c-rose);--bg1:#573a05;--bg2:#2e1608}
+.pk .bn{position:static;display:block;color:var(--a);font-weight:800}
+.pk .st{color:#fff;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 12px;justify-self:center}
+
+/* হোম কার্ডের আলাদা রং (গাঢ় ও উজ্জ্বল) */
+.t-wallet{--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio);--bg1:#0c4468;--bg2:#241060}
 .t-wallet .go{color:var(--c-cyan)}
-.t-sell{--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org);background:linear-gradient(150deg,#3d0f2c,#1b0b1f 70%),#0d0b14}
-.t-stars{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-lime);background:linear-gradient(150deg,#3b2a06,#1a1204 70%),#0d0b14}
-.t-stars .star-ic{color:var(--c-gold);filter:drop-shadow(0 0 10px #fbbf2499);animation:twinkle 2.4s ease-in-out infinite}
-@keyframes twinkle{50%{transform:scale(1.12) rotate(8deg)}}
-.m-earn{--a:var(--c-rose);--b:#f43f5e;--c:var(--c-org);background:linear-gradient(150deg,#3b0f1a,#1a0b10 75%),#0d0b14}
-.m-inv{--a:var(--c-green);--b:var(--c-teal);--c:var(--c-cyan);background:linear-gradient(150deg,#08352b,#0a1a1a 75%),#0d0b14}
-.m-earn .ico{background:linear-gradient(135deg,#fb7185,#e11d48)!important;color:#fff;box-shadow:0 8px 20px -8px #fb7185}
-.m-inv .ico{background:linear-gradient(135deg,#34d399,#0d9488)!important;color:#fff;box-shadow:0 8px 20px -8px #34d399}
-.daily{--a:var(--c-org);--b:var(--c-gold);--c:var(--c-pink);background:linear-gradient(150deg,#3a1a07,#16100a 75%),#0d0b14}
-.bal{--a:var(--c-vio);--b:var(--c-pink);--c:var(--c-cyan);background:linear-gradient(150deg,#2a1257,#120b2b 75%),#0d0b14!important}
-.me{--a:var(--c-gold);--b:var(--c-pink);--c:var(--c-cyan)}
-.ref{--a:var(--c-green);--b:var(--c-cyan);--c:var(--c-gold)}
-.promo{--a:var(--c-org);--b:var(--c-pink);--c:var(--c-gold)}
+.t-sell{--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org);--bg1:#601343;--bg2:#2e0f33}
+.t-stars{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-lime);--bg1:#614205;--bg2:#2c1a05}
+.t-stars .star-ic{color:var(--c-gold);filter:drop-shadow(0 0 8px #fbbf2499)}
+.t-host{--a:var(--c-teal);--b:var(--c-cyan);--c:var(--c-blue);--bg1:#064a4a;--bg2:#0a2347}
+.t-host .go{color:var(--c-teal)}
+.m-earn{--a:var(--c-rose);--b:#f43f5e;--c:var(--c-org);--bg1:#601529;--bg2:#2d0d1a}
+.m-inv{--a:var(--c-green);--b:var(--c-teal);--c:var(--c-cyan);--bg1:#0a5240;--bg2:#0a2c33}
+.m-earn .ico{background:linear-gradient(135deg,#fb7185,#e11d48)!important;color:#fff}
+.m-inv .ico{background:linear-gradient(135deg,#34d399,#0d9488)!important;color:#fff}
+.daily{--a:var(--c-org);--b:var(--c-gold);--c:var(--c-pink);--bg1:#5e2c0a;--bg2:#2e1228}
+.bal{--a:var(--c-vio);--b:var(--c-pink);--c:var(--c-cyan);--bg1:#42208f;--bg2:#1a1245}
+.me{--a:var(--c-gold);--b:var(--c-pink);--c:var(--c-cyan);--bg1:#4a3308;--bg2:#241040}
+.ref{--a:var(--c-green);--b:var(--c-cyan);--c:var(--c-gold);--bg1:#0a4a3c;--bg2:#10213f}
+.promo{--a:var(--c-org);--b:var(--c-pink);--c:var(--c-gold);--bg1:#5a2a0c;--bg2:#2d1030}
 
-/* ফাইল ও অন্যান্য তালিকার কার্ডে ঘুরে ঘুরে আলাদা রং */
+/* ফাইল, মেনু ও স্ট্যাটের রং */
 .stack>.file:nth-child(4n+1),.stack>.chan:nth-child(4n+1){--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio)}
 .stack>.file:nth-child(4n+2),.stack>.chan:nth-child(4n+2){--a:var(--c-pink);--b:var(--c-rose);--c:var(--c-org)}
 .stack>.file:nth-child(4n+3),.stack>.chan:nth-child(4n+3){--a:var(--c-green);--b:var(--c-teal);--c:var(--c-lime)}
 .stack>.file:nth-child(4n+4),.stack>.chan:nth-child(4n+4){--a:var(--c-gold);--b:var(--c-org);--c:var(--c-rose)}
+.stack>.file{content-visibility:auto;contain-intrinsic-size:auto 190px}
 .menu>.mi:nth-child(8n+1),.stats>.st:nth-child(1){--a:var(--c-gold);--b:var(--c-org);--c:var(--c-rose)}
 .menu>.mi:nth-child(8n+2),.stats>.st:nth-child(2){--a:var(--c-cyan);--b:var(--c-blue);--c:var(--c-vio)}
 .menu>.mi:nth-child(8n+3),.stats>.st:nth-child(3){--a:var(--c-green);--b:var(--c-teal);--c:var(--c-cyan)}
@@ -259,42 +276,57 @@ body{background:#07060c!important;background-attachment:fixed}
 .menu>.mi:nth-child(8n+6){--a:var(--c-lime);--b:var(--c-green);--c:var(--c-gold)}
 .menu>.mi:nth-child(8n+7){--a:var(--c-org);--b:var(--c-rose);--c:var(--c-vio)}
 .menu>.mi:nth-child(8n+8){--a:var(--c-blue);--b:var(--c-cyan);--c:var(--c-green)}
-.mi .ic,.st .ic{background:linear-gradient(135deg,var(--a),var(--b))!important;color:#0b0a10;box-shadow:0 8px 20px -9px var(--a)}
+.mi .ic,.st .ic{background:linear-gradient(135deg,var(--a),var(--b))!important;color:#0b0a10}
 .st b{background:linear-gradient(90deg,var(--a),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
-.admcard{--a:var(--c-gold);--b:var(--c-pink);--c:var(--c-cyan)}
+.tx .m.p{background:rgba(52,211,153,.2)}.tx .m.n{background:rgba(251,113,133,.2)}
+.lb .rank{background:linear-gradient(135deg,var(--a),var(--b));color:#10090f}
+.card.row input#pc{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
 
-/* ক্যাটাগরি বক্স — উজ্জ্বল রং + চলমান শাইন */
+/* ক্যাটাগরি বক্স */
 .c-APK{background:linear-gradient(135deg,#2563eb,#7c3aed)!important}.c-ZIP{background:linear-gradient(135deg,#ec4899,#f43f5e)!important}
 .c-SCRIPT{background:linear-gradient(135deg,#10b981,#06b6d4)!important}.c-PDF{background:linear-gradient(135deg,#f59e0b,#ef4444)!important}
-.cat{box-shadow:0 14px 34px -16px #000}
-.cat::before{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:sheen 4.5s ease-in-out infinite;pointer-events:none}
 .ficon.APK{background:linear-gradient(135deg,#3b82f6,#7c3aed)}.ficon.ZIP{background:linear-gradient(135deg,#ec4899,#f43f5e)}
 .ficon.SCRIPT{background:linear-gradient(135deg,#10b981,#06b6d4)}.ficon.PDF{background:linear-gradient(135deg,#f59e0b,#ef4444)}
-.chip{background:color-mix(in srgb,var(--a) 20%,transparent);color:var(--a)}
-.price{background:color-mix(in srgb,var(--a) 14%,transparent);border-color:color-mix(in srgb,var(--a) 55%,transparent);color:var(--a)}
+.chip{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--a)}
+.price{background:color-mix(in srgb,var(--a) 16%,transparent);border-color:color-mix(in srgb,var(--a) 55%,transparent);color:var(--a)}
 .price.own{background:rgba(52,211,153,.16);border-color:#34d39988;color:#34d399}
 
-/* বাটন, হিরো টেক্সট, সার্চ, নেভ */
-.btn.main,.btn.blue{background:linear-gradient(100deg,#fbbf24,#fb923c,#ec4899,#fbbf24);background-size:220% 100%;animation:hue 5s linear infinite;color:#17090f;box-shadow:0 10px 26px -12px #fb923c}
-.btn.glass{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
-.grad,.grad2{background:linear-gradient(90deg,#fde68a,#fbbf24,#fb7185,#a78bfa,#22d3ee,#fde68a);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hue 7s linear infinite}
-.search{background:linear-gradient(#0d0b14,#0d0b14) padding-box,linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24,#22d3ee) border-box;background-size:auto,250% 100%;animation:hue 6s linear infinite}
-.logo{background:linear-gradient(135deg,#fde68a,#fb923c 55%,#ec4899);box-shadow:0 8px 24px rgba(236,72,153,.4);position:relative;overflow:hidden}
-.logo::after{content:"";position:absolute;inset:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sheen 3.8s ease-in-out infinite}
+/* সার্চ বক্স — ভেতরে ও বর্ডারে বারবার বদলানো রং */
+.search{border:2px solid transparent!important;background-color:#0d0b14;
+  background-image:linear-gradient(110deg,rgba(124,58,237,.42),rgba(34,211,238,.34),rgba(236,72,153,.38),rgba(251,191,36,.32),rgba(124,58,237,.42)),linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24,#22d3ee);
+  background-origin:padding-box,border-box;background-clip:padding-box,border-box;background-size:300% 100%,300% 100%;animation:hue 6s linear infinite}
+.search input{color:#fff}.search input::placeholder{color:rgba(255,255,255,.65)}
+.search svg{color:#fde68a}
+
+/* বাটন, লোগো, নেভ */
+.btn.main,.btn.blue{background:linear-gradient(100deg,#fbbf24,#fb923c,#ec4899,#fbbf24);background-size:260% 100%;color:#17090f;box-shadow:0 8px 20px -12px #fb923c}
+.btn.main:not(:disabled){animation:hue 5s linear infinite}
+.btn.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2)}
+.grad,.grad2{background:linear-gradient(90deg,#fde68a,#fbbf24,#fb7185,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{background:linear-gradient(135deg,#fde68a,#fb923c 55%,#ec4899);box-shadow:0 6px 18px rgba(236,72,153,.35);overflow:hidden}
+img.logo{object-fit:cover;background:#15110a;display:block}
 .pill{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.10)}
-.pill i{background:linear-gradient(135deg,#fde68a,#fb923c);box-shadow:0 0 12px #fbbf24}
+.pill i{background:linear-gradient(135deg,#fde68a,#fb923c)}
 .bell{border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.10)}
-.ava{border-color:transparent;background:linear-gradient(#2a2112,#2a2112) padding-box,conic-gradient(#fbbf24,#ec4899,#22d3ee,#fbbf24) border-box;border:2px solid transparent}
-#nav{background:rgba(10,8,20,.86);border-color:rgba(167,139,250,.28);box-shadow:0 14px 44px #000b,0 0 40px -14px #8b5cf6}
+#nav{background:rgba(10,8,20,.92);border-color:rgba(167,139,250,.28)}
 #nav button.on{background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(236,72,153,.22));color:#fde68a}
-#nav button:nth-child(1).on{color:#fde68a}#nav button:nth-child(2).on{color:#67e8f9}#nav button:nth-child(3).on{color:#6ee7b7}#nav button:nth-child(4).on{color:#f9a8d4}#nav button:nth-child(5).on{color:#c4b5fd}
+#nav button:nth-child(2).on{color:#67e8f9}#nav button:nth-child(3).on{color:#6ee7b7}#nav button:nth-child(4).on{color:#f9a8d4}#nav button:nth-child(5).on{color:#c4b5fd}
 .seg button.on,.fchip.on,.opts button.on{background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#0b0a10}
-.xp i{background:linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24);background-size:200% 100%;animation:hue 4s linear infinite}
+.xp i{background:linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24)}
 .mile span.on{background:linear-gradient(135deg,rgba(251,191,36,.3),rgba(236,72,153,.3));color:#fde68a;box-shadow:inset 0 0 0 1px #fbbf2488}
-.ring{background:conic-gradient(var(--c-green) calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
-#sheet{background:#110e1a;border:0;border-top:2px solid transparent;background:linear-gradient(#110e1a,#110e1a) padding-box,linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24) border-box;box-shadow:0 -20px 60px -20px #8b5cf6}
+#sheet{border:0;border-top:2px solid transparent;background:linear-gradient(#110e1a,#110e1a) padding-box,linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#fbbf24) border-box}
 input:focus,textarea:focus{outline:2px solid #a78bfa}
 textarea{resize:vertical;min-height:84px}
+
+/* হোমপেজের বক্স একটু ছোট */
+.tile{padding:13px 18px!important;min-height:0!important}
+.tile h2{font-size:24px!important;line-height:1.15;margin:2px 0 3px}
+.tile small{font-size:13px}
+.t-stars{padding:12px 18px!important}.t-stars .big{font-size:20px!important}.t-stars .star-ic{width:44px;height:44px}
+.tile.mini{padding:11px 14px!important}.tile.mini .ico{width:42px;height:42px;border-radius:13px}.tile.mini b{font-size:17px}
+.daily{padding:13px 15px!important}
+#view .hero{font-size:31px;line-height:1.15}
+.home-stack{gap:10px}
 
 /* ফাইলের বিবরণ, লাইভ ডেমো ও টিউটোরিয়াল বাটন */
 .fdesc{color:#d9d3c4;font-size:14px;margin-top:10px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -302,6 +334,19 @@ textarea{resize:vertical;min-height:84px}
 .flink{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;font-weight:700;font-size:13px;border:1px solid}
 .flink.demo{color:#67e8f9;border-color:#22d3ee77;background:rgba(34,211,238,.10)}
 .flink.vid{color:#fda4af;border-color:#fb718577;background:rgba(251,113,133,.10)}
+
+/* হোস্টিং পেজের প্ল্যান */
+.plan{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 15px;margin-top:10px}
+.plan b{font-size:17px}.plan small{color:var(--mut);display:block;margin-top:2px}.plan em{font-style:normal;font-weight:800;color:var(--c-gold);white-space:nowrap}
+
+/* ফোর্স-জয়েন স্ক্রিন */
+#gate{position:fixed;inset:0;z-index:200;background:#07060c;overflow-y:auto;padding:34px 18px 40px}
+#gate .gh{text-align:center;margin-bottom:18px}
+#gate .gh .gi{width:68px;height:68px;border-radius:22px;margin:0 auto 12px;display:grid;place-items:center;background:linear-gradient(135deg,#fde68a,#fb923c 55%,#ec4899);color:#1a0b10}
+#gate h2{font-size:26px;margin:0 0 6px}#gate p{color:var(--mut);margin:0}
+#gate .gc{display:flex;align-items:center;gap:12px;padding:14px 15px;margin-top:10px}
+#gate .gc>div{flex:1;min-width:0}#gate .gc b{display:block;overflow-wrap:anywhere}#gate .gc small{color:var(--mut)}
+#gate .gc button{flex:none}
 
 .me .pic{border-color:#d4a93f}
 .me .role{letter-spacing:.14em}
@@ -349,7 +394,7 @@ async function api(path, body, method) {
   else if (body) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
   let r, j;
   try { r = await fetch("/api" + path, o); j = await r.json(); } catch (e) { throw new Error("Network error. Check your connection."); }
-  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  if (!r.ok) { if (j.force && j.force.length) showGate(j.force); throw new Error(j.error || "Something went wrong."); }
   return j;
 }
 let tt;
@@ -403,7 +448,7 @@ const TYPEIC = { APK: "box", ZIP: "files", SCRIPT: "code", PDF: "info" };
 function header() {
   const u = S.me, tu = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, [a, ...b] = S.cfg.brand.split(" ");
   const photo = tu && tu.photo_url ? `<img class="ava" src="${esc(tu.photo_url)}" alt="" referrerpolicy="no-referrer">` : `<div class="ava">${esc((u.name || "?")[0].toUpperCase())}</div>`;
-  $("#top").innerHTML = `<div class="brand"><div class="logo">${LOGO}</div><div class="bname">${esc(a)} <span class="grad">${esc(b.join(" "))}</span></div></div>
+  $("#top").innerHTML = `<div class="brand">${S.cfg.banners && S.cfg.banners.logo ? `<img class="logo" src="/banner/logo?v=${S.cfg.banners.logo}" alt="">` : `<div class="logo">${LOGO}</div>`}<div class="bname">${esc(a)} <span class="grad">${esc(b.join(" "))}</span></div></div>
     <button class="pill" data-a="go" data-t="wallet" aria-label="Credits"><i></i><b>${fmt(u.credits)}</b> cr</button>
     ${u.is_admin ? `<button class="bell admbtn" data-a="admin" aria-label="Admin panel">${ic("shield")}</button>` : ""}<button class="bell" data-a="bell" aria-label="Notifications">${ic("bell")}${u.unread ? `<em>${u.unread}</em>` : ""}</button>
     <button data-a="go" data-t="profile" aria-label="Profile">${photo}</button>`;
@@ -428,7 +473,7 @@ function fileCard(f) {
     ${(safeUrl(f.demo) || safeUrl(f.video)) ? `<div class="flinks">${safeUrl(f.demo) ? `<button class="flink demo" data-a="openlink" data-u="${safeUrl(f.demo)}">${ic("bot", 16)} Live demo</button>` : ""}${safeUrl(f.video) ? `<button class="flink vid" data-a="openlink" data-u="${safeUrl(f.video)}">${ic("play", 16)} Tutorial</button>` : ""}</div>` : ""}
     <div class="facts"><button class="${f.saved ? "on" : ""}" data-a="save" data-id="${f.id}">${ic("heart", 18, f.saved)} ${t("save")}</button><button data-a="rate" data-id="${f.id}">${ic("starO", 18)} ${t("rate")}</button><button data-a="report" data-id="${f.id}">${ic("flag", 18)} ${t("report")}</button></div></article>`;
 }
-const bn = slot => { const v = S.cfg && S.cfg.banners && S.cfg.banners[slot]; return v ? `<i class="bn" style="background-image:url(/banner/${slot}?v=${v})"></i>` : ""; };
+const bn = slot => { const v = S.cfg && S.cfg.banners && S.cfg.banners[slot]; return v ? `<i class="bnr" style="background-image:url(/banner/${slot}?v=${v})"></i>` : ""; };
 const hb = slot => (S.cfg && S.cfg.banners && S.cfg.banners[slot]) ? " hasbn" : "";
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "";
 const emptyBox = (txt) => `<div class="empty">${ic("search", 56)}<p>${esc(txt)}</p></div>`;
@@ -443,6 +488,7 @@ async function pHome() {
   <div class="stack" style="margin-top:16px">
   <button class="card tile t-wallet${hb("wallet")}" data-a="go" data-t="wallet">${bn("wallet")}<small>${t("wallet")}</small><h2>${t("paystars")}</h2><small>${t("paysub")}</small><br><span class="go">${t("open")} ›</span></button>
   ${sellTile}
+  ${c.hosting && c.hosting.on ? `<button class="card tile t-host${hb("hosting")}" data-a="hosting">${bn("hosting")}<small>${esc(c.brand.split(" ")[0])} Cloud</small><h2>${esc(c.hosting.title)}</h2><small>${esc(c.hosting.sub)}</small><br><span class="go">${t("open")} ›</span></button>` : ""}
   ${c.sell_enabled ? `<button class="card tile t-stars${hb("sellstars")}" data-a="sellstars">${bn("sellstars")}<svg class="star-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.300 4.600 1.700 7.300L12 17.800 5.600 21.500l1.700-7.300L2 9.600 9 9z"/></svg><div><div class="big">${t("sellstars")}</div><p>${c.stars_per_usd} ★ = $1 · ${c.bdt_per_usd} ৳ · bKash, Nagad, Rocket, Binance</p></div></button>` : ""}
   <div class="duo"><button class="card tile mini m-earn${hb("earn")}" data-a="go" data-t="tasks">${bn("earn")}<span class="ico">${ic("tasks")}</span><div><b>${t("earn")}</b><br><small>${t("earnsub")}</small></div></button>
   <button class="card tile mini m-inv${hb("invite")}" data-a="invite">${bn("invite")}<span class="ico">${ic("users")}</span><div><b>${t("invite")}</b><br><small>${t("invitesub")}</small></div></button></div>
@@ -562,6 +608,20 @@ function sSeller() {
   <div class="note">${ic("shield", 20)}<span>If admin declines your request, the ${S.cfg.seller_fee} Stars are refunded to you automatically.</span></div>
   <button class="btn main wide" data-a="payseller">${ic("starO", 18)} Pay ${S.cfg.seller_fee} Stars and request</button>`);
 }
+function sHosting() {
+  const h = S.cfg.hosting, plans = h.plans || [];
+  if (!plans.length) { if (h.url) return act_openlink(h.url); return toast("Coming soon.", ""); }
+  openSheet(`<h3>${esc(h.title)}</h3><p class="lead">${esc(h.sub)}</p>
+    ${plans.map(p => `<div class="card plan"><div><b>${esc(p.name)}</b>${p.info ? `<small>${esc(p.info)}</small>` : ""}</div>${p.price ? `<em>${esc(p.price)}</em>` : ""}</div>`).join("")}
+    ${h.url ? `<button class="btn main" style="width:100%;margin-top:16px" data-a="openlink" data-u="${safeUrl(h.url)}">${esc(h.title)} →</button>` : ""}`);
+}
+function act_openlink(u) { if (!/^https?:\/\//i.test(u)) return; if (tg && /^https?:\/\/t\.me\//i.test(u)) tg.openTelegramLink(u); else if (tg && tg.openLink) tg.openLink(u); else window.open(u, "_blank"); }
+function showGate(list) {
+  let g = $("#gate"); if (!g) { g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g); }
+  g.innerHTML = `<div class="gh"><div class="gi">${ic("lock", 34)}</div><h2>Join our channels</h2><p>Join the channels below to unlock the app, then tap Verify.</p></div>
+    ${list.map(ch => `<div class="card gc"><div><b>${esc(ch.title)}</b><small>${ch.kind === "private" ? "Private · send a join request" : "Public · join directly"}</small></div>${ch.link ? `<button class="btn main" data-a="openlink" data-u="${esc(ch.link)}">${ch.kind === "private" ? "Request" : "Join"}</button>` : ""}</div>`).join("")}
+    <button class="btn main" style="width:100%;margin-top:18px" data-a="forcecheck">I joined — Verify</button>`;
+}
 function sPublish() {
   openSheet(`<h3>${t("publish")}</h3><p class="lead">${t("publishsub")} · max ${S.cfg.max_mb} MB</p>
   <label class="lbl">File name</label><input id="pt" maxlength="80" placeholder="e.g. Premium Bot Source">
@@ -633,6 +693,8 @@ const A = {
   buy: (d) => guard(async () => { const r = await api(`/files/${d.id}/buy`, { method: d.m }); if (r.link) return pay(r); toast(r.sent ? "Purchased! File sent to your chat ✓" : "Purchased! Tap “Send to chat”.", "ok"); refresh(); }),
   send: d => guard(async () => { await api(`/files/${d.id}/send`, {}); toast("File sent to your Telegram chat ✓", "ok"); }),
   dopublish: () => guard(async () => { const f = $("#pf").files[0], fd = new FormData(); fd.append("title", $("#pt").value); fd.append("price_cr", $("#pcr").value); fd.append("price_stars", $("#pst").value); fd.append("descr", $("#pd").value); fd.append("demo", $("#pdemo").value); fd.append("video", $("#pvid").value); if (f) fd.append("file", f); const b = document.querySelector("[data-a=dopublish]"); b.disabled = true; b.textContent = "Uploading…"; try { await api("/files/publish", fd); closeSheet(); toast("Published ✓", "ok"); go("profile"); } finally { b.disabled = false; b.textContent = "Publish"; } }),
+  hosting: () => sHosting(),
+  forcecheck: () => guard(async () => { const r = await api("/force/check", {}); if (r.force && r.force.length) { showGate(r.force); toast("Still missing: " + r.force.map(x => x.title).join(", "), "err"); } else { const g = $("#gate"); if (g) g.remove(); location.reload(); } }),
   openlink: d => { const u = d.u; if (tg && /^https?:\/\/t\.me\//i.test(u)) tg.openTelegramLink(u); else if (tg && tg.openLink) tg.openLink(u); else window.open(u, "_blank"); },
   delup: d => { if (confirm("Delete this file?")) guard(async () => { await api(`/my/uploads/${d.id}/delete`, {}); toast("Deleted"); render(); }); },
   payseller: () => guard(async () => pay(await api("/invoice", { kind: "seller" }))),
@@ -671,7 +733,7 @@ document.addEventListener("keydown", e => {
 /* ---------- শুরু ---------- */
 (async function boot() {
   if (!INIT && !A9X) { $("#view").innerHTML = `<div class="empty">${ic("lock", 56)}<p>Open this app from Telegram.</p></div>`; return; }
-  try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; document.title = r.cfg.brand; } catch (e) { $("#view").innerHTML = emptyBox(e.message); return; }
+  try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; document.title = r.cfg.brand; if (r.force && r.force.length) { showGate(r.force); return; } } catch (e) { $("#view").innerHTML = emptyBox(e.message); return; }
   const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param; if (sp === "wallet") S.tab = "wallet";
   render();
 })();
