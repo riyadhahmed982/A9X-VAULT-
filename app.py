@@ -218,7 +218,71 @@ def cfg_view():
         "ad_wait": config.AD_WAIT_SECONDS, "ad_max": config.AD_DAILY_MAX, "max_mb": config.MAX_FILE_MB,
         "ref_credits": config.REFERRAL_CREDITS, "ref_slots": config.REFERRAL_SLOTS,
         "daily": config.DAILY_BONUS, "streak_bonus": config.STREAK_BONUS, "bot": config.BOT_USERNAME,
+        "banners": banner_versions(),
     }
+
+
+
+# ---------------------------------------------------------------- ব্যানার (অ্যাডমিন প্যানেল থেকে বদলানো যায়)
+BANNER_SLOTS = [
+    ("wallet", "Home · Pay with Stars card"),
+    ("publish", "Home · Publish / Sell files card"),
+    ("sellstars", "Home · Sell your Stars card"),
+    ("earn", "Home · Earn credits box"),
+    ("invite", "Home · Invite friends box"),
+    ("daily", "Home · Daily bonus card"),
+    ("balance", "Wallet · Balance card"),
+    ("profile", "Profile · Top card"),
+]
+BANNER_EXT = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
+
+
+def banner_dir():
+    d = os.path.join(config.DATA_DIR, "banners")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def banner_path(slot):
+    for ext in BANNER_EXT:
+        p = os.path.join(banner_dir(), f"{slot}.{ext}")
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def banner_versions():
+    """{slot: ফাইলের সময়} — অ্যাপ এটা দেখেই জানে কোন কার্ডে ব্যানার আছে।"""
+    out = {}
+    for slot, _ in BANNER_SLOTS:
+        p = banner_path(slot)
+        if p:
+            out[slot] = int(os.path.getmtime(p))
+    return out
+
+
+def sniff_image(data):
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    return None
+
+
+@app.get("/banner/<slot>")
+def banner_file(slot):
+    if slot not in dict(BANNER_SLOTS):
+        abort(404)
+    p = banner_path(slot)
+    if not p:
+        abort(404)
+    r = send_file(p, mimetype=BANNER_EXT[p.rsplit(".", 1)[-1]])
+    r.headers["Cache-Control"] = "public, max-age=31536000, immutable"  # ?v=সময় বদলালেই নতুন ছবি
+    return r
 
 
 # ---------------------------------------------------------------- বট: webhook
@@ -423,7 +487,7 @@ def api_me(u):
 def file_list(u, where="", args=None, order="f.id DESC", limit=60):
     c = db.get()
     sql = f"""SELECT f.id,f.title,f.ftype,f.size,f.price_cr,f.price_stars,f.downloads,f.created_at,f.seller_id,
-      f.rating_sum,f.rating_cnt,s.name AS seller,
+      f.rating_sum,f.rating_cnt,f.descr,f.demo,f.video,s.name AS seller,
       (SELECT COUNT(*) FROM purchases p WHERE p.file_id=f.id AND p.user_id=:uid) AS owned,
       (SELECT COUNT(*) FROM saved sv WHERE sv.file_id=f.id AND sv.user_id=:uid) AS saved,
       (SELECT stars FROM ratings r WHERE r.file_id=f.id AND r.user_id=:uid) AS my_rating
@@ -599,6 +663,16 @@ def api_publish(u):
     pc = num(request.form.get("price_cr"), 0, config.MAX_CR_PRICE)
     ps = num(request.form.get("price_stars"), 0, config.MAX_STAR_PRICE)
     up = request.files.get("file")
+    descr = request.form.get("descr", "").strip()[:600]
+    demo = request.form.get("demo", "").strip()[:200]
+    video = request.form.get("video", "").strip()[:200]
+    if demo:
+        if demo.startswith("@") and re.fullmatch(r"@[A-Za-z0-9_]{3,40}", demo):
+            demo = "https://t.me/" + demo[1:]
+        elif not re.match(r"https?://[^\s]+$", demo, re.I):
+            raise ApiError("Live demo must be a website link (https://…) or a bot like @my_demo_bot.")
+    if video and not re.match(r"https?://[^\s]+$", video, re.I):
+        raise ApiError("Tutorial video must be a link starting with https://")
     if len(title) < 3:
         raise ApiError("Add a title (at least 3 characters).")
     if not up or not up.filename:
@@ -615,8 +689,8 @@ def api_publish(u):
         raise ApiError(f"File is too large (max {config.MAX_FILE_MB} MB).")
     c = db.get()
     with db.tx(c):
-        c.execute("INSERT INTO files(seller_id,title,ftype,filename,path,size,price_cr,price_stars,created_at) "
-                  "VALUES(?,?,?,?,?,?,?,?,?)", (u["id"], title, EXT_TYPE.get(ext, "SCRIPT"), safe, path, size, pc, ps, now()))
+        c.execute("INSERT INTO files(seller_id,title,ftype,filename,path,size,price_cr,price_stars,created_at,descr,demo,video) "
+                  "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (u["id"], title, EXT_TYPE.get(ext, "SCRIPT"), safe, path, size, pc, ps, now(), descr, demo, video))
         add_xp(c, u["id"], "publish")
 
 
@@ -1048,7 +1122,7 @@ def _dt(ts):
     return (datetime.datetime.utcfromtimestamp(ts) + datetime.timedelta(hours=config.TZ_OFFSET_HOURS)).strftime("%d %b, %H:%M")
 
 
-TABS = [("dash", "Dashboard"), ("settings", "Settings"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
+TABS = [("dash", "Dashboard"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
         ("wd", "Withdrawals"), ("files", "Files & reports"), ("channels", "Channels"), ("promos", "Promo codes"),
         ("reqs", "File requests"), ("cast", "Broadcast"),
         ("backup", "Backup & restore")]
@@ -1113,6 +1187,9 @@ def admin():
         ctx["groups"] = groups
         ctx["has_photo"] = bool(welcome_photo())
         ctx["admin_ids"] = config.ADMIN_IDS
+    elif tab == "banners":
+        vers = banner_versions()
+        ctx["slots"] = [{"slot": s, "label": l, "v": vers.get(s)} for s, l in BANNER_SLOTS]
     elif tab == "reqs":
         ctx["rows"] = q("SELECT r.*,u.name FROM file_requests r JOIN users u ON u.id=r.user_id ORDER BY r.status='open' DESC, r.votes DESC LIMIT 80")
     return render_template("admin.html", **ctx)
@@ -1374,6 +1451,41 @@ def admin_welcome():
                 fh.write(data)
             flash("Welcome picture saved.", "ok")
     return redirect(url_for("admin", tab="settings"))
+
+
+@app.post("/admin/banner")
+@admin_required
+def admin_banner():
+    if not hmac.compare_digest(request.form.get("csrf", ""), session.get("csrf", "")):
+        abort(400)
+    slot = request.form.get("slot", "")
+    if slot not in dict(BANNER_SLOTS):
+        abort(400)
+    up = request.files.get("photo")
+    if request.form.get("remove") == "1":
+        for ext in BANNER_EXT:
+            p = os.path.join(banner_dir(), f"{slot}.{ext}")
+            if os.path.exists(p):
+                os.remove(p)
+        flash("Banner removed.", "ok")
+    elif up and up.filename:
+        data = up.read(4 * 1048576 + 1)
+        ext = sniff_image(data)
+        if len(data) > 4 * 1048576:
+            flash("Banner is too big (max 4 MB).", "err")
+        elif not ext:
+            flash("Please upload a JPG, PNG, WEBP or GIF picture.", "err")
+        else:
+            for e in BANNER_EXT:  # পুরনো ব্যানার মুছে নতুনটা বসান
+                p = os.path.join(banner_dir(), f"{slot}.{e}")
+                if os.path.exists(p):
+                    os.remove(p)
+            with open(os.path.join(banner_dir(), f"{slot}.{ext}"), "wb") as fh:
+                fh.write(data)
+            flash("Banner saved. It shows in the app right away.", "ok")
+    else:
+        flash("Choose a picture first.", "err")
+    return redirect(url_for("admin", tab="banners"))
 
 
 @app.post("/admin/do")
