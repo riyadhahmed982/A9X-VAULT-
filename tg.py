@@ -70,7 +70,7 @@ def setup():
     """webhook, মেনু বাটন, কমান্ড — একবার চালালেই হয়।"""
     out = []
     out.append(call("setWebhook", url=config.BASE_URL + "/webhook", secret_token=config.WEBHOOK_SECRET,
-                    allowed_updates=["message", "pre_checkout_query"], drop_pending_updates=True))
+                    allowed_updates=["message", "pre_checkout_query", "chat_join_request"], drop_pending_updates=True))
     out.append(call("setChatMenuButton", menu_button={"type": "web_app", "text": "Open",
                                                       "web_app": {"url": config.BASE_URL + "/app"}}))
     out += setup_commands()
