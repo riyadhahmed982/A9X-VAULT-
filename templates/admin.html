@@ -98,6 +98,10 @@
     input[type=number]{width:92px}
     .row label,.row input:not([type=checkbox]),.row .btn{flex:1 1 100%}
   }
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .bcard{display:grid;gap:10px}
+  .blabel{font-weight:600}
+  .bprev{height:120px;border-radius:14px;border:1px dashed var(--line);background:#0f0d09 center/cover no-repeat;display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -124,6 +128,24 @@
 {% if tab == 'dash' %}
   <h2>Dashboard</h2>
   <div class="grid">{% for label, val in stats %}<div class="card"><b>{{ val }}</b><span>{{ label }}</span></div>{% endfor %}</div>
+
+{% elif tab == 'banners' %}
+  <h2>Banners</h2>
+  <p class="mut">Put a picture behind any card in the mini app. Upload and it shows instantly; remove it and the card goes back to its animated colour design. JPG, PNG, WEBP or GIF, max 4 MB. Wide pictures (about 900×400) look best.</p>
+  <div class="bgrid">
+  {% for s in slots %}
+    <div class="card bcard">
+      <div class="bprev" {% if s.v %}style="background-image:url('/banner/{{ s.slot }}?v={{ s.v }}')"{% endif %}>{% if not s.v %}<span class="mut">No banner</span>{% endif %}</div>
+      <div class="blabel">{{ s.label }}</div>
+      <form class="row" method="post" action="/admin/banner" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="slot" value="{{ s.slot }}">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+        <button class="btn main">{{ 'Replace' if s.v else 'Upload' }}</button>
+        {% if s.v %}<button class="btn danger" name="remove" value="1" formnovalidate>Remove</button>{% endif %}
+      </form>
+    </div>
+  {% endfor %}
+  </div>
 
 {% elif tab == 'users' %}
   <h2>Users</h2>
