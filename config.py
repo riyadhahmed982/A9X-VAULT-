@@ -103,6 +103,14 @@ PACKAGES = [                                               # ক্রেডি�
     {"credits": 1500, "bonus": 300, "stars": 2308},
 ]
 EXCHANGE_CREDITS_PER_STAR = _i("EXCHANGE_CREDITS_PER_STAR", 50)   # ৫০ ক্রেডিট = ১ Star
+# Coin → Star বিক্রয় বোনাস: কেউ ফাইল বিক্রি করে Coin (credits) পেলে, সাথে সাথে Star বোনাস পাবে এই রেট অনুযায়ী।
+# লিস্টে যত কম coins-এর ধাপ আছে সবই গণনায় থাকে — বিক্রির দামের জন্য সবচেয়ে বড় যে ধাপ দামের চেয়ে কম/সমান, তার রেট ব্যবহার হয়।
+# অ্যাডমিন প্যানেল → Coin → Star থেকে Add/Edit/Delete করা যায় (এখানে শুধু ডিফল্ট)।
+COIN_TO_STAR_TIERS = [
+    {"coins": 100, "stars": 1},
+    {"coins": 500, "stars": 5},
+    {"coins": 1000, "stars": 12},
+]
 WITHDRAW_FEE_PERCENT = _i("WITHDRAW_FEE_PERCENT", 10)
 WITHDRAW_MIN_STARS = _i("WITHDRAW_MIN_STARS", 10)
 
@@ -123,6 +131,11 @@ MAX_FILE_MB = _i("MAX_FILE_MB", 20)
 ALLOWED_EXT = {"apk", "zip", "rar", "7z", "pdf", "py", "js", "sh", "txt", "json", "php", "html", "lua"}
 MAX_CR_PRICE = 100000
 MAX_STAR_PRICE = 10000
+
+# নতুন ফাইল নোটিফিকেশন (অ্যাডমিন প্যানেল → Settings → Notifications থেকে বদলানো যায়)
+FILE_REVIEW = _b("FILE_REVIEW", False)               # true হলে সেলারের নতুন ফাইল Pending থাকবে, অ্যাডমিন Approve করলে লাইভ হবে
+NEW_FILE_NOTIFY = _b("NEW_FILE_NOTIFY", True)        # নতুন ফাইল এলে অ্যাপের ভেতরে স্লাইড-ইন পপআপ + বেল লিস্ট
+NEW_FILE_TG_PUSH = _b("NEW_FILE_TG_PUSH", True)      # একই সাথে বট থেকে টেলিগ্রামে মেসেজ পাঠাবে
 
 XP_PER_LEVEL = 120
 XP = {"daily": 4, "task": 6, "ad": 1, "purchase": 10, "publish": 15, "referral": 20}
@@ -165,6 +178,8 @@ EDITABLE = [
     ("STREAK_BONUS", "json", 'Streak bonus — JSON, e.g. {"3": 2, "7": 5}', "Earning"),
     ("SELLER_FEE_STARS", "int", "Seller fee (Stars)", "Money"),
     ("EXCHANGE_CREDITS_PER_STAR", "int", "Credits per 1 Star (exchange)", "Money"),
+    ("COIN_TO_STAR_TIERS", "json", 'Coin → Star sale bonus tiers — JSON list: [{"coins":100,"stars":1}] '
+                                    '(managed from the Coin → Star page; edit here only for raw JSON access)', "Money"),
     ("WITHDRAW_FEE_PERCENT", "int", "Withdraw fee (%)", "Money"),
     ("WITHDRAW_MIN_STARS", "int", "Minimum withdraw (Stars)", "Money"),
     ("ENABLE_SELL_STARS", "bool", "“Sell your Stars” enabled", "Money"),
@@ -173,12 +188,15 @@ EDITABLE = [
     ("PACKAGES", "json", 'Credit packages — JSON list: [{"credits":100,"bonus":0,"stars":154}]', "Money"),
     ("SELL_STARS_OPTIONS", "json", "Sell-Stars amounts — JSON list: [120, 240, 600]", "Money"),
     ("MAX_FILE_MB", "int", "Max upload size (MB)", "Files"),
+    ("FILE_REVIEW", "bool", "Seller uploads wait as Pending until an admin approves them", "Files"),
     ("HOSTING_ENABLED", "bool", "Show Hosting card on home", "Hosting"),
     ("HOSTING_TITLE", "str", "Hosting card title", "Hosting"),
     ("HOSTING_SUB", "str", "Hosting card subtitle", "Hosting"),
     ("HOSTING_URL", "str", "Hosting site / bot link (https://… — opens from the Hosting page)", "Hosting"),
     ("HOSTING_PLANS", "text", "Hosting plans — one per line: Name | Price | Details", "Hosting"),
     ("FORCE_AUTO_APPROVE", "bool", "Force-join: auto-approve join requests of private channels", "Force join"),
+    ("NEW_FILE_NOTIFY", "bool", "New file alert: in-app popup + bell for all users", "Notifications"),
+    ("NEW_FILE_TG_PUSH", "bool", "New file alert: also send a Telegram message from the bot", "Notifications"),
 ]
 EDIT_TYPE = {k: t for k, t, _, _ in EDITABLE}
 DEFAULTS = {k: globals()[k] for k, _, _, _ in EDITABLE}
@@ -217,7 +235,37 @@ def parse_setting(key, raw):
         if not isinstance(data, dict):
             raise ValueError("STREAK_BONUS must be an object like {\"3\": 2}")
         return {int(k): int(v) for k, v in data.items()}
+    if key == "COIN_TO_STAR_TIERS":
+        return normalize_tiers(data)
     return data
+
+
+def normalize_tiers(data):
+    """Coin→Star টিয়ারের লিস্ট যাচাই করে, coins অনুযায়ী বাছাই করে, ডুপ্লিকেট coins বাদ দিয়ে ফেরত দেয়।"""
+    if not isinstance(data, list) or not 1 <= len(data) <= 50:
+        raise ValueError("Tiers must be a list of 1–50 items")
+    seen, out = set(), []
+    for t in data:
+        coins, stars = int(t["coins"]), int(t["stars"])
+        if coins <= 0 or stars <= 0:
+            raise ValueError("Coins and Stars must both be greater than 0")
+        if coins in seen:
+            raise ValueError(f"Duplicate tier for {coins} coins")
+        seen.add(coins)
+        out.append({"coins": coins, "stars": stars})
+    out.sort(key=lambda t: t["coins"])
+    return out
+
+
+def coin_to_star(price_cr):
+    """price_cr কয়েনের একটা ফাইল বিক্রি হলে কত Star বোনাস হবে — সবচেয়ে বড় প্রযোজ্য ধাপের রেট অনুযায়ী।"""
+    best = None
+    for t in COIN_TO_STAR_TIERS:
+        if price_cr >= t["coins"] and (best is None or t["coins"] > best["coins"]):
+            best = t
+    if not best:
+        return 0
+    return (price_cr * best["stars"]) // best["coins"]
 
 
 def setting_text(key):
