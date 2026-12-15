@@ -199,15 +199,58 @@ input:focus,textarea:focus{outline:2px solid #d4a93f}
 .mile span{background:rgba(127,212,176,.08)}
 .ring span{background:#15110a}
 
-/* ===== VIVID PREMIUM v3 — হালকা ও স্মুথ: স্ট্যাটিক রঙিন বর্ডার, ছোট চলমান রঙের ফোঁটা, কোনো ভারী ফিল্টার নেই ===== */
+/* ===== VIVID PREMIUM v4 — animated glowing borders + living background ===== */
 :root{--c-cyan:#22d3ee;--c-blue:#3b82f6;--c-vio:#8b5cf6;--c-pink:#ec4899;--c-rose:#fb7185;--c-org:#fb923c;--c-gold:#fbbf24;--c-green:#34d399;--c-teal:#2dd4bf;--c-lime:#a3e635;--line:rgba(255,255,255,.10)}
 html{scroll-behavior:auto}
-body{background:#07060c!important;background-attachment:scroll!important}
+
+/* 1) animated dark gradient background — deep purple + blue + black, slow moving */
+body{
+  background:
+    radial-gradient(1200px 800px at 10% -10%,rgba(99,60,210,.32),transparent 60%),
+    radial-gradient(1100px 750px at 95% 15%,rgba(32,80,200,.26),transparent 60%),
+    radial-gradient(950px 700px at 20% 105%,rgba(140,30,170,.20),transparent 60%),
+    radial-gradient(850px 650px at 100% 100%,rgba(10,16,60,.30),transparent 65%),
+    linear-gradient(160deg,#0b0714,#05040a 45%,#08050f 100%)
+    !important;
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,220% 220%!important;
+  background-attachment:fixed!important;
+  animation:bgShift 26s ease-in-out infinite alternate}
+@keyframes bgShift{0%{background-position:0 0,0 0,0 0,0 0,0% 0%}50%{background-position:0 0,0 0,0 0,0 0,100% 60%}100%{background-position:0 0,0 0,0 0,0 0,30% 100%}}
+
+/* 2) glowing aurora / mesh gradient blobs floating behind everything */
 .aurora{position:fixed;inset:-15%;z-index:-1;pointer-events:none;will-change:transform;animation:drift 40s ease-in-out infinite alternate;
   background:radial-gradient(38% 30% at 12% 10%,rgba(139,92,246,.30),transparent 70%),radial-gradient(34% 28% at 92% 30%,rgba(34,211,238,.20),transparent 70%),
   radial-gradient(40% 32% at 8% 85%,rgba(236,72,153,.22),transparent 70%),radial-gradient(34% 28% at 95% 95%,rgba(251,191,36,.16),transparent 70%)}
 .aurora i{display:none}
 @keyframes drift{to{transform:translate3d(3%,2%,0)}}
+
+/* 3) subtle animated particles / stars floating */
+#stars{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;overflow:hidden}
+#stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;top:0;left:0;
+  box-shadow:6vw 8vh 0 0 #fff,18vw 22vh 0 0 #fff,32vw 5vh 0 0 #fff,44vw 35vh 0 0 #fff,
+    58vw 12vh 0 0 #fff,70vw 48vh 0 0 #fff,83vw 18vh 0 0 #fff,95vw 55vh 0 0 #fff,
+    10vw 60vh 0 0 #fff,24vw 75vh 0 0 #fff,38vw 90vh 0 0 #fff,50vw 65vh 0 0 #fff,
+    64vw 82vh 0 0 #fff,78vw 70vh 0 0 #fff,90vw 88vh 0 0 #fff,4vw 40vh 0 0 #fff,
+    30vw 48vh 0 0 #fff,55vw 30vh 0 0 #fff,68vw 60vh 0 0 #fff,88vw 35vh 0 0 #fff;
+  animation:starsTwinkle 3.5s ease-in-out infinite alternate,starsDrift 90s linear infinite}
+#stars i:nth-child(2){animation-delay:-1.5s,-30s;opacity:.6;
+  box-shadow:14vw 15vh 0 0 #fff,26vw 42vh 0 0 #fff,40vw 65vh 0 0 #fff,52vw 8vh 0 0 #fff,
+    62vw 38vh 0 0 #fff,74vw 92vh 0 0 #fff,86vw 62vh 0 0 #fff,98vw 20vh 0 0 #fff,
+    8vw 85vh 0 0 #fff,20vw 5vh 0 0 #fff,34vw 30vh 0 0 #fff,46vw 78vh 0 0 #fff,
+    60vw 55vh 0 0 #fff,72vw 15vh 0 0 #fff,84vw 42vh 0 0 #fff,2vw 70vh 0 0 #fff}
+@keyframes starsTwinkle{0%,100%{opacity:.25}50%{opacity:.8}}
+@keyframes starsDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-2vw,-3vh,0)}}
+
+/* animated glowing gradient border — blue → purple → pink → orange → green → blue, looping */
+@keyframes borderCycle{to{background-position:0 0,300% 0}}
+@keyframes glowCycle{
+  0%{box-shadow:0 10px 24px -16px #000,0 0 16px -2px rgba(59,130,246,.65)}
+  20%{box-shadow:0 10px 24px -16px #000,0 0 16px -2px rgba(139,92,246,.65)}
+  40%{box-shadow:0 10px 24px -16px #000,0 0 16px -2px rgba(236,72,153,.65)}
+  60%{box-shadow:0 10px 24px -16px #000,0 0 16px -2px rgba(251,146,60,.65)}
+  80%{box-shadow:0 10px 24px -16px #000,0 0 16px -2px rgba(52,211,153,.65)}
+  100%{box-shadow:0 10px 24px -16px #000,0 0 16px -2px rgba(59,130,246,.65)}
+}
 @keyframes hue{to{background-position:300% 0,300% 0}}
 @keyframes dotc{0%,100%{background:var(--a);box-shadow:0 0 9px var(--a)}33%{background:var(--b);box-shadow:0 0 9px var(--b)}66%{background:var(--c);box-shadow:0 0 9px var(--c)}}
 @keyframes sheen{0%{transform:translateX(-130%) skewX(-18deg)}60%,100%{transform:translateX(330%) skewX(-18deg)}}
@@ -216,8 +259,10 @@ body{background:#07060c!important;background-attachment:scroll!important}
 .card{--a:var(--c-gold);--b:var(--c-org);--c:var(--c-pink);
   --bg1:color-mix(in srgb,var(--a) 20%,#0d0b14);--bg2:color-mix(in srgb,var(--c) 15%,#0a0910);
   position:relative;border:1.5px solid transparent!important;
-  background:linear-gradient(150deg,var(--bg1),var(--bg2)) padding-box,linear-gradient(135deg,var(--a),var(--b),var(--c)) border-box;
-  box-shadow:0 10px 24px -16px #000}
+  background-image:linear-gradient(150deg,var(--bg1),var(--bg2)),linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899,#fb923c,#34d399,#3b82f6);
+  background-origin:padding-box,border-box;background-clip:padding-box,border-box;
+  background-repeat:no-repeat,no-repeat;background-size:100% 100%,300% 100%;
+  animation:borderCycle 2.6s linear infinite,glowCycle 2.6s linear infinite}
 .card::after{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;pointer-events:none;
   background:var(--a);box-shadow:0 0 9px var(--a);animation:dotc 3.2s linear infinite}
 .card::before{content:none}
@@ -361,15 +406,140 @@ textarea{resize:vertical;min-height:84px}
 .logo{flex:none}
 .search{background:linear-gradient(#120f09,#120f09) padding-box,linear-gradient(90deg,#d4a93f,#8a6420,#ecd28a) border-box}
 @media(max-width:420px){#top{gap:8px}.logo{width:34px;height:34px;border-radius:11px}.bname{font-size:15px}.pill{padding:8px 10px;font-size:14px;gap:5px}#top{padding-left:12px;padding-right:12px}.bell,.ava{width:38px;height:38px}.brand{gap:8px}}
+
+/* ---------- নতুন ফাইল নোটিফিকেশন: স্লাইড-ইন + গ্লো ---------- */
+#drop{position:fixed;left:0;right:0;top:0;z-index:95;pointer-events:none;display:flex;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0}
+.dcard{pointer-events:auto;position:relative;overflow:hidden;width:100%;max-width:520px;border-radius:22px;padding:14px 16px 18px;
+  background:linear-gradient(160deg,rgba(44,34,14,.97),rgba(18,14,8,.98));border:1px solid rgba(229,193,93,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  transform:translateY(-140%) scale(.96);opacity:0;transition:transform .6s cubic-bezier(.2,1.3,.4,1),opacity .3s ease;touch-action:pan-x}
+.dcard.in{transform:none;opacity:1;animation:dglow 2.2s ease-in-out .6s infinite}
+.dcard.out{transform:translateY(-140%) scale(.96);opacity:0;transition:transform .35s ease-in,opacity .3s ease-in;animation:none}
+.dcard::before{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,236,170,.22),transparent);transform:skewX(-18deg);pointer-events:none}
+.dcard.in::before{animation:dshine 1.3s ease-out .45s 1}
+@keyframes dshine{from{left:-60%}to{left:130%}}
+@keyframes dglow{0%,100%{box-shadow:0 14px 40px -10px #000,0 0 12px 0 rgba(229,193,93,.35)}50%{box-shadow:0 14px 40px -10px #000,0 0 30px 6px rgba(229,193,93,.7)}}
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dhead{font-weight:800;font-size:15px;letter-spacing:.02em;background:linear-gradient(90deg,#f6e3a1,#e5b02a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dx{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08);font-size:20px;line-height:1;color:var(--mut)}
+.drow{display:flex;align-items:center;gap:12px}
+.dthumb{box-shadow:0 0 18px rgba(229,193,93,.45);animation:dpop 2.2s ease-in-out infinite}
+@keyframes dpop{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.dmeta{min-width:0;flex:1}.dmeta b{display:block;font-size:17px;overflow-wrap:anywhere;line-height:1.25;margin-bottom:6px}
+.dprice{color:#f6e3a1;font-weight:700}
+.dview{margin-top:12px}
+.dmore{display:block;text-align:center;color:var(--mut);margin-top:8px}
+.dbar{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;background:linear-gradient(90deg,#d4a93f,#f6e3a1);animation:dbar 8s linear forwards}
+@keyframes dbar{to{transform:scaleX(0)}}
+.dn.new{background:linear-gradient(90deg,rgba(229,193,93,.12),transparent);border-radius:14px}
+.dn .ficon{width:46px;height:46px;border-radius:14px}.dn .ficon span{display:none}
+.dn small{display:block;color:var(--mut)}.dn b{display:block;white-space:normal!important}
+.dn .dh{color:#ecd28a;font-weight:700;font-size:13px}
+.spot{box-shadow:0 0 0 1px rgba(229,193,93,.7),0 0 26px rgba(229,193,93,.35)!important}
+.tgl{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;text-align:left}.tgl+.tgl{border-top:1px solid var(--line)}
+.tgl div{flex:1}.tgl b{display:block}.tgl small{color:var(--mut)}
+.sw{width:46px;height:28px;border-radius:99px;background:rgba(255,255,255,.14);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.tgl.on .sw{background:linear-gradient(90deg,#d4a93f,#f6e3a1)}.tgl.on .sw::after{transform:translateX(18px);background:#1a1203}
+@media (prefers-reduced-motion:reduce){.dcard,.dcard.out{transition:opacity .2s}.dcard.in,.dthumb,.dcard.in::before{animation:none}.dcard{transform:none}}
+
+/* ===== কম্প্যাক্ট প্রিমিয়াম সাইজিং — হোম + ওয়ালেট: আরও ছোট বক্স, এক স্ক্রিনে ২-৩টা ===== */
+.card{padding:11px 13px;border-radius:18px}
+.stack>*+*{margin-top:9px}
+h3.sec{font-size:17px;margin:16px 0 8px}
+.hero{font-size:26px;margin:2px 0 11px}
+#view .hero{font-size:23px;line-height:1.15}
+.page-title{font-size:24px;margin:7px 0 9px}
+
+/* হোম: অফার/ওয়ালেট/সেল টাইল */
+.tile{padding:9px 13px!important;border-radius:17px}
+.tile h2{font-size:18px!important;margin:1px 0 2px}
+.tile small{font-size:11.5px}
+.t-wallet .go{margin-top:6px;font-size:13px}
+.t-stars{padding:9px 13px!important;gap:10px}
+.t-stars .big{font-size:16px!important}
+.t-stars .star-ic,.star-ic{width:34px;height:34px}
+.tile.mini{padding:8px 10px!important}
+.tile.mini .ico,.mini .ico{width:34px;height:34px;border-radius:11px}
+.tile.mini b,.mini b{font-size:13.5px}
+.mini{min-height:76px;gap:6px}
+.home-stack{gap:7px}
+.duo{gap:8px}
+.daily{padding:9px 11px!important;gap:8px}
+.daily h3{font-size:17px}
+.streak .n{font-size:28px}
+.mile span{padding:7px 0}
+
+/* হোম: ক্যাটাগরি ও ফাইল কার্ড */
+.cats{gap:8px}
+.cat{padding:12px;min-height:92px;border-radius:17px}
+.cat b{font-size:19px}.cat small{font-size:12.5px}
+.file{padding:9px 10px 8px}
+.ficon{width:46px;height:46px;border-radius:14px}
+.fmeta h4{font-size:14.5px}
+.fmeta p{font-size:12px;margin:2px 0 4px}
+.price{padding:6px 10px;font-size:13px}
+.facts{gap:6px;margin-top:8px;padding-top:8px}
+.facts button{padding:8px 0;font-size:13px}
+
+/* ওয়ালেট: ব্যালেন্স, প্যাকেজ, রেফার, ট্রানজ্যাকশন */
+.big-n{font-size:34px}
+.bal{padding:11px 13px}
+.bal .big-n{margin:3px 0 6px}
+.pk{padding:10px 7px;border-radius:15px}
+.pk b{font-size:21px}
+.pk small{font-size:12px}
+.pk .st{font-size:13px}
+.ref .link{padding:8px 10px;font-size:12px;margin:8px 0}
+.stat3{gap:7px;margin-bottom:8px}
+.stat3 div{padding:8px 4px;border-radius:13px}
+.stat3 b{font-size:18px}.stat3 small{font-size:12px}
+.lb{padding:7px 0}
+.rank{width:32px;height:32px;font-size:13px}
+.lb b{font-size:13.5px}.lb em{font-size:14px}
+.tx{padding:8px 0}
+.tx .m{width:36px;height:36px;border-radius:11px;font-size:17px}
+.tx .a{font-size:15px}.tx small{font-size:12px}
+.ring{width:72px;height:72px}
+.ring span{width:56px;height:56px;font-size:15px}
+
+/* প্রোফাইল / মেনু (একই প্যাটার্নে ছোট) */
+.me{padding:15px 11px}
+.me .pic{width:76px;height:76px;font-size:28px}
+.me h2{font-size:18px}
+.stats{gap:9px}
+.st{padding:11px;gap:8px}
+.st .ic{width:42px;height:42px;border-radius:13px}
+.st b{font-size:24px}.st small{font-size:12.5px}
+.menu{gap:8px}
+.mi{padding:9px 12px}
+.mi .ic{width:38px;height:38px;border-radius:12px}
+.mi b{font-size:14px}.mi small{font-size:12px}
+.promo{padding:11px}
+
+/* ===== আমার ফাইল — এডিট / টিউটোরিয়াল / ডেমো সিস্টেম (প্রিমিয়াম) ===== */
+.myf{padding:12px 13px}
+.myf-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.mb{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#e3dac5;line-height:1.5}
+.mb-cr{color:var(--gold,var(--amb));border-color:rgba(229,193,93,.4);background:rgba(229,193,93,.12)}
+.mb-st{color:#f6e3a1;border-color:rgba(246,227,161,.4);background:rgba(246,227,161,.08)}
+.mb-dl{color:var(--mut)}
+.mb-on{color:var(--mint);border-color:rgba(127,212,176,.4);background:rgba(127,212,176,.10)}
+.myf-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.mact{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:#ecd28a;font-weight:700;font-size:12.5px;transition:background .15s}
+.mact:active{background:rgba(229,193,93,.16)}
+.mact.danger{color:var(--rose);border-color:rgba(224,112,127,.4);background:rgba(224,112,127,.08)}
+.mact.danger:active{background:rgba(224,112,127,.18)}
 </style>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="stars" aria-hidden="true"><i></i><i></i></div>
 <header id="top"></header>
 <main id="view"><div class="load"><div class="spin"></div></div></main>
 <nav id="nav"></nav>
 <div id="sbg"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="drop" aria-live="polite"></div>
 <div id="toast"></div>
 <script>
 "use strict";
@@ -411,7 +581,10 @@ const L = {
     walletT: "Wallet", avail: "Available credits", topup: "Top up credits", paywith: "pay with Stars", refer: "Refer & grow", reftop: "Top referrers", promoT: "Redeem promo code", redeem: "Redeem", txs: "Transactions", notx: "No transactions", exchange: "Exchange", withdraw: "Withdraw", usese: "Use slots", sharel: "Share link",
     menu: "Menu", profileT: "Profile", bal: "Balance", ce: "Credits earned", refs: "Referrals", tdone: "Tasks done", haveP: "Have a promo code?", tapP: "Tap to redeem it in your wallet",
     m_inv: "Invite friends", m_invs: "Earn credits for every invite", m_ch: "My channels", m_chs: "Get free members for your channel", m_bd: "My badges", m_bds: "Show, hide and see how to earn badges", m_lb: "Leaderboard", m_lbs: "Top referrers and top sellers",
-    m_pur: "Purchases", m_purs: "Files you've downloaded", m_req: "File requests", m_reqs: "Ask for a file, vote for others", m_lang: "Language", m_rem: "Daily reminder", m_how: "How it works", m_hows: "Credits, Stars, demos and staying safe", m_sup: "Support", myup: "My uploads", noup: "Nothing published yet" },
+    m_pur: "Purchases", m_purs: "Files you've downloaded", m_req: "File requests", m_reqs: "Ask for a file, vote for others", m_lang: "Language", m_rem: "Daily reminder", m_how: "How it works", m_hows: "Credits, Stars, demos and staying safe", m_sup: "Support", myup: "My uploads", noup: "Nothing published yet", myf_edit: "Edit", myf_tut: "Tutorial", myf_demo: "Add demo", myf_demoedit: "Edit demo", myf_del: "Delete",
+    myf_edit_t: "Edit file", myf_edit_s: "Change how your file appears in the store.", myf_fname: "File name", myf_pcr: "Price in credits", myf_pst: "Price in ⭐ Stars", myf_desc: "Description", myf_savebtn: "Save",
+    myf_tut_t: "Tutorial video", myf_tut_s: "Show buyers how your file works.", myf_tutlbl: "Tutorial video link",
+    myf_demo_t: "Live demo", myf_demo_s: "Build trust with a live preview.", myf_demolbl: "Live demo — website link or @bot", m_not: "Notifications", m_nots: "New-file alerts, sound & vibration", viewnow: "View Now" },
   bn: { home: "হোম", files: "ফাইল", tasks: "টাস্ক", wallet: "ওয়ালেট", profile: "প্রোফাইল", welcome: "স্বাগতম", hero1: "যেকোনো ফাইল,", hero2: "মুহূর্তে।", search: "ফাইল খুঁজুন…",
     paystars: "Stars দিয়ে পেমেন্ট", paysub: "ক্রেডিট টপ-আপ · ফাইল কিনুন · তাৎক্ষণিক", open: "খুলুন", sellfiles: "ফাইল বিক্রি করুন", sellsub: "Seller হতে {n} Stars", publish: "ফাইল পাবলিশ করুন", publishsub: "আপলোড করে দাম ঠিক করুন",
     sellstars: "আপনার Stars বিক্রি করুন", earn: "ক্রেডিট আয়", earnsub: "সহজ টাস্ক করুন", invite: "বন্ধুদের ইনভাইট", invitesub: "প্রতি ইনভাইটে ক্রেডিট", dailyok: "Daily bonus নেওয়ার সময়", dailydone: "আজকের bonus নেওয়া হয়েছে", dailysub: "আজই নিন, streak ধরে রাখুন", claim: "Claim +{n}", streak: " দিনের streak", cats: "ক্যাটাগরি", seeall: "সব দেখুন", trending: "ট্রেন্ডিং",
@@ -420,7 +593,10 @@ const L = {
     walletT: "ওয়ালেট", avail: "বর্তমান ক্রেডিট", topup: "ক্রেডিট টপ-আপ", paywith: "Stars দিয়ে", refer: "রেফার করুন", reftop: "সেরা রেফারার", promoT: "প্রোমো কোড", redeem: "Redeem", txs: "লেনদেন", notx: "কোনো লেনদেন নেই", exchange: "Exchange", withdraw: "Withdraw", usese: "Slots ব্যবহার", sharel: "লিংক শেয়ার",
     menu: "মেনু", profileT: "প্রোফাইল", bal: "ব্যালেন্স", ce: "মোট আয়", refs: "রেফারেল", tdone: "টাস্ক শেষ", haveP: "প্রোমো কোড আছে?", tapP: "ওয়ালেটে গিয়ে redeem করুন",
     m_inv: "বন্ধুদের ইনভাইট", m_invs: "প্রতি ইনভাইটে ক্রেডিট পান", m_ch: "আমার চ্যানেল", m_chs: "নিজের চ্যানেলে ফ্রি মেম্বার পান", m_bd: "আমার ব্যাজ", m_bds: "ব্যাজ দেখুন, লুকান, কীভাবে পাবেন", m_lb: "লিডারবোর্ড", m_lbs: "সেরা রেফারার ও সেলার",
-    m_pur: "কেনা ফাইল", m_purs: "যেসব ফাইল নিয়েছেন", m_req: "ফাইল রিকোয়েস্ট", m_reqs: "ফাইল চান, অন্যের রিকোয়েস্টে ভোট দিন", m_lang: "ভাষা", m_rem: "Daily reminder", m_how: "কীভাবে কাজ করে", m_hows: "ক্রেডিট, Stars ও নিরাপদ থাকা", m_sup: "সাপোর্ট", myup: "আমার আপলোড", noup: "এখনো কিছু পাবলিশ হয়নি" }
+    m_pur: "কেনা ফাইল", m_purs: "যেসব ফাইল নিয়েছেন", m_req: "ফাইল রিকোয়েস্ট", m_reqs: "ফাইল চান, অন্যের রিকোয়েস্টে ভোট দিন", m_lang: "ভাষা", m_rem: "Daily reminder", m_how: "কীভাবে কাজ করে", m_hows: "ক্রেডিট, Stars ও নিরাপদ থাকা", m_sup: "সাপোর্ট", myup: "আমার আপলোড", noup: "এখনো কিছু পাবলিশ হয়নি", myf_edit: "এডিট", myf_tut: "টিউটোরিয়াল", myf_demo: "ডেমো যোগ করুন", myf_demoedit: "ডেমো এডিট", myf_del: "ডিলিট",
+    myf_edit_t: "ফাইল এডিট করুন", myf_edit_s: "স্টোরে আপনার ফাইল কেমন দেখাবে তা বদলান।", myf_fname: "ফাইলের নাম", myf_pcr: "ক্রেডিটে মূল্য", myf_pst: "⭐ Stars-এ মূল্য", myf_desc: "বিবরণ", myf_savebtn: "Save",
+    myf_tut_t: "টিউটোরিয়াল ভিডিও", myf_tut_s: "ক্রেতাদের দেখান আপনার ফাইল কীভাবে কাজ করে।", myf_tutlbl: "টিউটোরিয়াল ভিডিও লিংক",
+    myf_demo_t: "লাইভ ডেমো", myf_demo_s: "লাইভ প্রিভিউ দিয়ে বিশ্বাস বাড়ান।", myf_demolbl: "লাইভ ডেমো — ওয়েবসাইট লিংক বা @bot", m_not: "নোটিফিকেশন", m_nots: "নতুন ফাইলের অ্যালার্ট, সাউন্ড ও ভাইব্রেশন", viewnow: "এখনই দেখুন" }
 };
 const t = (k, v) => { let s = (L[S.me ? S.me.lang : "bn"] || L.bn)[k] || L.en[k] || k; if (v) for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
 
@@ -438,7 +614,10 @@ const P = {
   heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', starO: '<path d="M12 3l2.7 5.800 6.300.7-4.700 4.300 1.300 6.200L12 17l-5.600 3 1.300-6.200L3 9.500l6.300-.7z"/>',
   up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', share: '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.200 11l7.600-4M8.200 13l7.600 4"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', chev: '<path d="M9 6l6 6-6 6"/>', box: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/>', code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 6l-3 12"/>'
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', chev: '<path d="M9 6l6 6-6 6"/>', box: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/>', code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 6l-3 12"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.500.500l2-2a5 5 0 0 0-7-7l-1.500 1.500"/><path d="M14 11a5 5 0 0 0-7.500-.500l-2 2a5 5 0 0 0 7 7l1.500-1.500"/>',
+  trash: '<path d="M4 7h16"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M9 7V4h6v3"/>'
 };
 const ic = (n, sz = 22, fill) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const LOGO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/><circle cx="12" cy="8" r="1.600" fill="#e6b539" stroke="none"/><path d="M10.500 10.500L9.500 14M13.500 10.500L14.500 14M9.500 14h5" stroke-opacity=".7"/></svg>';
@@ -457,7 +636,7 @@ function nav() {
   $("#nav").innerHTML = ["home", "files", "tasks", "wallet", "profile"].map(k => `<button class="${S.tab === k ? "on" : ""}" data-a="go" data-t="${k}">${ic(k)}<span>${t(k)}</span></button>`).join("");
 }
 function openSheet(html) { $("#sheet").innerHTML = `<div class="grab"></div>` + html; $("#sheet").classList.add("on"); $("#sbg").classList.add("on"); }
-function closeSheet() { $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); }
+function closeSheet() { $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); S.openFid = 0; }
 const loading = () => `<div class="load"><div class="spin"></div></div>`;
 
 /* ---------- পেজ ---------- */
@@ -564,6 +743,7 @@ async function pWallet() {
 async function pProfile() {
   const u = S.me, tu = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, pc = Math.round(100 * u.xp / u.xp_need);
   const up = u.can_publish ? (await api("/my/uploads")).files : [];
+  S.up = up;
   const pic = tu && tu.photo_url ? `<img class="pic" src="${esc(tu.photo_url)}" alt="" referrerpolicy="no-referrer">` : `<div class="pic">${esc((u.name || "?")[0].toUpperCase())}</div>`;
   const stat = (bg, icn, n, l) => `<div class="card st"><span class="ic" style="background:${bg}">${ic(icn, 28)}</span><b>${fmt(n)}</b><small>${l}</small></div>`;
   const mi = (bg, icn, a, ti, su, extra = "") => `<button class="card mi" data-a="${a}" ${extra}><span class="ic" style="background:${bg}">${ic(icn, 24)}</span><div><b>${ti}</b><small>${su}</small></div>${ic("chev", 20)}</button>`;
@@ -576,8 +756,22 @@ async function pProfile() {
   ${mi("#c39f4c", "users", "invite", t("m_inv"), t("m_invs"))}${mi("#deb34f", "send", "mych", t("m_ch"), t("m_chs"))}${mi("#8d2f3f", "shield", "badges", t("m_bd"), t("m_bds"))}${mi("#977932", "trophy", "leaders", t("m_lb"), t("m_lbs"))}
   ${u.can_publish ? mi("#b48716", "up", "publish", t("publish"), t("publishsub")) : mi("#b48716", "tag", "seller", t("sellfiles"), t("sellsub", { n: S.cfg.seller_fee }))}
   ${mi("#886d2d", "bag", "purchases", t("m_pur"), t("m_purs"))}${mi("#443926", "help", "requests", t("m_req"), t("m_reqs"))}${mi("#b28e3b", "info", "lang", t("m_lang"), "English / বাংলা")}
-  ${mi("#9a3344", "flame", "reminder", t("m_rem"), u.reminder ? "On. A bot message once a day" : "Off")}${mi("#b18516", "help", "how", t("m_how"), t("m_hows"))}${mi("#443926", "bot", "support", t("m_sup"), "@" + S.cfg.support)}</div>
-  ${u.can_publish ? `<h3 class="sec">${t("myup")}</h3>${up.length ? `<div class="stack">${up.map(f => `<div class="card row sp"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f.title)}</b><br><small style="color:var(--mut)">${f.ftype} · ${fsize(f.size)} · ↓ ${f.downloads} · ${f.price_cr} cr · ★ ${f.price_stars}${f.status !== "active" ? " · removed" : ""}</small></div>${f.status === "active" ? `<button class="price" style="color:var(--rose);border-color:#da919e66;background:rgba(251,113,133,.1)" data-a="delup" data-id="${f.id}">Delete</button>` : ""}</div>`).join("")}</div>` : emptyBox(t("noup"))}` : ""}`;
+  ${mi("#c39f4c", "bell", "notifset", t("m_not"), t("m_nots"))}${mi("#9a3344", "flame", "reminder", t("m_rem"), u.reminder ? "On. A bot message once a day" : "Off")}${mi("#b18516", "help", "how", t("m_how"), t("m_hows"))}${mi("#443926", "bot", "support", t("m_sup"), "@" + S.cfg.support)}</div>
+  ${u.can_publish ? `<h3 class="sec">${t("myup")}</h3>${up.length ? `<div class="stack">${up.map(f => `<div class="card myf">
+    <div class="row sp"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f.title)}</b><br><small style="color:var(--mut)">${f.ftype} · ${fsize(f.size)}${f.status !== "active" ? " · " + f.status : ""}</small></div></div>
+    <div class="myf-badges">
+      <span class="mb mb-cr">${fmt(f.price_cr)} cr</span>
+      <span class="mb mb-st">${ic("starO", 13, true)} ${fmt(f.price_stars)}</span>
+      <span class="mb mb-dl">${ic("up", 13)} ${fmt(f.downloads)}</span>
+      ${f.demo ? `<span class="mb mb-on">${ic("globe", 13)} Demo</span>` : ""}
+      ${f.video ? `<span class="mb mb-on">${ic("play", 13)} Tutorial</span>` : ""}
+    </div>
+    <div class="myf-actions">
+      <button class="mact" data-a="editup" data-id="${f.id}">${ic("edit", 15)} ${t("myf_edit")}</button>
+      <button class="mact" data-a="tutup" data-id="${f.id}">${ic("play", 15)} ${t("myf_tut")}</button>
+      <button class="mact" data-a="demoup" data-id="${f.id}">${ic("link", 15)} ${t(f.demo ? "myf_demoedit" : "myf_demo")}</button>
+      ${f.status === "active" ? `<button class="mact danger" data-a="delup" data-id="${f.id}">${ic("trash", 15)} ${t("myf_del")}</button>` : ""}
+    </div></div>`).join("")}</div>` : emptyBox(t("noup"))}` : ""}`;
 }
 
 /* ---------- রেন্ডার ---------- */
@@ -590,7 +784,7 @@ async function render() {
     if (S.tab === "files") loadFiles();
   } catch (e) { v.innerHTML = emptyBox(e.message); }
 }
-async function refresh() { try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; } catch (e) {} await render(); }
+async function refresh() { try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; } catch (e) {} await render(); if (S.openFid && $("#sheet").classList.contains("on")) openFile(S.openFid, true); }
 function go(tab) { S.tab = tab; closeSheet(); window.scrollTo(0, 0); render(); }
 
 /* ---------- পেমেন্ট ---------- */
@@ -659,13 +853,35 @@ function sMoney(kind) {
 async function sList(kind) {
   if (kind === "leaders") { const r = await api("/leaderboard"); const blk = (ti, a) => `<h3 style="margin:12px 0 4px;font-size:18px">${ti}</h3>` + (a.length ? a.map((x, i) => `<div class="lb"><span class="rank ${i ? "" : "r1"}">${i + 1}</span><b>${esc(x.name)}</b><em>${x.n}</em></div>`).join("") : `<p class="fine">No data yet.</p>`); openSheet(`<h3>${t("m_lb")}</h3>${blk("Top referrers", r.referrers)}${blk("Top sellers (sales)", r.sellers)}`); }
   if (kind === "badges") { const r = await api("/badges"); openSheet(`<h3>${t("m_bd")}</h3><p class="lead">${t("m_bds")}</p>` + r.badges.map(b => `<div class="lb"><span class="rank" style="${b.earned ? "background:var(--mint)" : "opacity:.4"}">${b.earned ? "✓" : "🔒"}</span><div style="flex:1"><b style="display:block">${b.name}</b><small style="color:var(--mut)">${b.how}</small></div>${b.earned ? `<button class="jbtn" data-a="bhide" data-id="${b.id}">${b.hidden ? "Show" : "Hide"}</button>` : ""}</div>`).join("")); }
-  if (kind === "bell") { const r = await api("/notifications"); S.me.unread = 0; header(); openSheet(`<h3>Notifications</h3>` + (r.items.length ? r.items.map(x => `<div class="lb"><div style="flex:1"><b style="white-space:normal;display:block">${esc(x.text)}</b><small style="color:var(--mut)">${ago2(x.created_at)}</small></div></div>`).join("") : emptyBox("Nothing yet"))); }
+  if (kind === "bell") {
+    const r = await api("/notifications"); S.me.unread = 0; header();
+    const price = x => x.free ? "FREE" : [x.price_cr ? fmt(x.price_cr) + " cr" : "", x.price_stars ? "★ " + fmt(x.price_stars) : ""].filter(Boolean).join(" · ");
+    openSheet(`<h3>Notifications</h3>` + (r.items.length ? r.items.map(x => x.drop
+      ? `<div class="lb dn ${x.read ? "" : "new"}"><div class="ficon ${x.ftype}">${ic(TYPEIC[x.ftype] || "code", 22)}<span>${x.ftype}</span></div><div style="flex:1;min-width:0"><span class="dh">${esc(x.text)}</span><b>${esc(x.title)}</b><small>${x.ftype} · ${fsize(x.size)} · ${price(x)} · ${ago2(x.created_at)}</small></div><button class="jbtn" data-a="dropview" data-id="${x.file_id}">${t("viewnow")}</button></div>`
+      : `<div class="lb"><div style="flex:1"><b style="white-space:normal;display:block">${esc(x.text)}</b><small style="color:var(--mut)">${ago2(x.created_at)}</small></div></div>`).join("") : emptyBox("Nothing yet")));
+  }
   if (kind === "how") openSheet(`<h3>${t("m_how")}</h3><div class="gap"><p><b>Credits</b> are used inside the app to buy files. Earn them with daily bonus, tasks and invites, or top up with Stars.</p><p><b>Stars</b> are Telegram’s in-app currency. Pay them when you top up, buy a file with Stars, or become a seller.</p><p><b>Sellers</b> keep what buyers pay. Stars earned can be withdrawn (${S.cfg.fee}% fee) after admin review.</p><div class="note">${ic("shield", 20)}<span>Staying safe: files are uploaded by other users. Check what you download, never share passwords, and use Report on anything suspicious.</span></div></div>`);
   if (kind === "lang") openSheet(`<h3>${t("m_lang")}</h3><div class="opts" style="margin-top:14px"><button class="${S.me.lang === "en" ? "on" : ""}" data-a="setlang" data-v="en">English</button><button class="${S.me.lang === "bn" ? "on" : ""}" data-a="setlang" data-v="bn">বাংলা</button></div>`);
 }
 function sRate(id) { S.rate = 0; S.rid = id; openSheet(`<h3>${t("rate")}</h3><p class="lead">Only buyers can rate a file.</p><div class="stars-in">${[1, 2, 3, 4, 5].map(n => `<button data-a="star" data-v="${n}" aria-label="${n} stars">★</button>`).join("")}</div><button class="btn main wide" data-a="dorate">Submit rating</button>`); }
 function sReport(id) { S.rid = id; openSheet(`<h3>${t("report")}</h3><p class="lead">Tell us what is wrong with this file.</p><textarea id="rr" rows="4" maxlength="300" placeholder="e.g. Contains malware / not working / copied"></textarea><button class="btn main wide" style="margin-top:12px" data-a="doreport">Send report</button>`); }
 function sAddChannel() { openSheet(`<h3>${t("addch")}</h3><p class="lead">You have ${S.slotsNow ?? S.me.slots} slots. Each slot brings one member who joins your channel.</p><label class="lbl">Public channel username</label><input id="cu" placeholder="@mychannel"><label class="lbl">Slots to use</label><input id="cs" type="number" min="1" value="1" inputmode="numeric"><div class="note">${ic("shield", 20)}<span>Add this bot as an admin of your channel so joins can be verified. Admin approves new channels before they go live.</span></div><button class="btn main wide" data-a="doaddch">Submit channel</button>`); }
+function findUp(id) { return (S.up || []).find(x => x.id === +id); }
+function sEditFile(id) {
+  const f = findUp(id); if (!f) return;
+  openSheet(`<h3>${t("myf_edit_t")}</h3><p class="lead">${t("myf_edit_s")}</p>
+  <label class="lbl">${t("myf_fname")}</label><input id="ef_t" maxlength="80" value="${esc(f.title)}">
+  <div class="duo"><div><label class="lbl">${t("myf_pcr")}</label><input id="ef_cr" type="number" min="0" inputmode="numeric" value="${f.price_cr}"></div><div><label class="lbl">${t("myf_pst")}</label><input id="ef_st" type="number" min="0" inputmode="numeric" value="${f.price_stars}"></div></div>
+  <label class="lbl">${t("myf_desc")}</label><textarea id="ef_d" rows="3" maxlength="600">${esc(f.descr || "")}</textarea>
+  <button class="btn main wide" style="margin-top:14px" data-a="doeditfile" data-id="${f.id}">${ic("edit", 18)} ${t("myf_savebtn")}</button>`);
+}
+function sQuickLink(id, kind) {
+  const f = findUp(id); if (!f) return;
+  const isDemo = kind === "demo", val = isDemo ? (f.demo || "") : (f.video || "");
+  openSheet(`<h3>${isDemo ? t("myf_demo_t") : t("myf_tut_t")}</h3><p class="lead">${isDemo ? t("myf_demo_s") : t("myf_tut_s")}</p>
+  <label class="lbl">${isDemo ? t("myf_demolbl") : t("myf_tutlbl")}</label><input id="ql_v" maxlength="200" placeholder="${isDemo ? "https://my-demo.com  or  @my_demo_bot" : "https://youtube.com/watch?v=…"}" value="${esc(val)}" autocapitalize="off">
+  <button class="btn main wide" style="margin-top:14px" data-a="dosetlink" data-id="${f.id}" data-k="${kind}">${ic("link", 18)} ${t("myf_savebtn")}</button>`);
+}
 
 /* ---------- ক্লিক হ্যান্ডলার ---------- */
 const A = {
@@ -692,11 +908,29 @@ const A = {
   doreport: () => guard(async () => { await api(`/files/${S.rid}/report`, { reason: $("#rr").value }); closeSheet(); toast("Report sent. Thank you.", "ok"); }),
   buy: (d) => guard(async () => { const r = await api(`/files/${d.id}/buy`, { method: d.m }); if (r.link) return pay(r); toast(r.sent ? "Purchased! File sent to your chat ✓" : "Purchased! Tap “Send to chat”.", "ok"); refresh(); }),
   send: d => guard(async () => { await api(`/files/${d.id}/send`, {}); toast("File sent to your Telegram chat ✓", "ok"); }),
-  dopublish: () => guard(async () => { const f = $("#pf").files[0], fd = new FormData(); fd.append("title", $("#pt").value); fd.append("price_cr", $("#pcr").value); fd.append("price_stars", $("#pst").value); fd.append("descr", $("#pd").value); fd.append("demo", $("#pdemo").value); fd.append("video", $("#pvid").value); if (f) fd.append("file", f); const b = document.querySelector("[data-a=dopublish]"); b.disabled = true; b.textContent = "Uploading…"; try { await api("/files/publish", fd); closeSheet(); toast("Published ✓", "ok"); go("profile"); } finally { b.disabled = false; b.textContent = "Publish"; } }),
+  dopublish: () => guard(async () => { const f = $("#pf").files[0], fd = new FormData(); fd.append("title", $("#pt").value); fd.append("price_cr", $("#pcr").value); fd.append("price_stars", $("#pst").value); fd.append("descr", $("#pd").value); fd.append("demo", $("#pdemo").value); fd.append("video", $("#pvid").value); if (f) fd.append("file", f); const b = document.querySelector("[data-a=dopublish]"); b.disabled = true; b.textContent = "Uploading…"; try { const pr = await api("/files/publish", fd); closeSheet(); toast(pr.status === "pending" ? "Submitted · waiting for admin approval 🕓" : "Published ✓", "ok"); go("profile"); } finally { b.disabled = false; b.textContent = "Publish"; } }),
   hosting: () => sHosting(),
   forcecheck: () => guard(async () => { const r = await api("/force/check", {}); if (r.force && r.force.length) { showGate(r.force); toast("Still missing: " + r.force.map(x => x.title).join(", "), "err"); } else { const g = $("#gate"); if (g) g.remove(); location.reload(); } }),
   openlink: d => { const u = d.u; if (tg && /^https?:\/\/t\.me\//i.test(u)) tg.openTelegramLink(u); else if (tg && tg.openLink) tg.openLink(u); else window.open(u, "_blank"); },
   delup: d => { if (confirm("Delete this file?")) guard(async () => { await api(`/my/uploads/${d.id}/delete`, {}); toast("Deleted"); render(); }); },
+  editup: d => sEditFile(d.id),
+  tutup: d => sQuickLink(d.id, "video"),
+  demoup: d => sQuickLink(d.id, "demo"),
+  doeditfile: (d, el) => guard(async () => {
+    el.disabled = true;
+    try {
+      await api(`/my/uploads/${d.id}/edit`, { title: $("#ef_t").value, price_cr: $("#ef_cr").value, price_stars: $("#ef_st").value, descr: $("#ef_d").value });
+      closeSheet(); toast("Saved ✓", "ok"); render();
+    } finally { el.disabled = false; }
+  }),
+  dosetlink: (d, el) => guard(async () => {
+    el.disabled = true;
+    try {
+      const payload = d.k === "demo" ? { demo: $("#ql_v").value } : { video: $("#ql_v").value };
+      await api(`/my/uploads/${d.id}/edit`, payload);
+      closeSheet(); toast("Saved ✓", "ok"); render();
+    } finally { el.disabled = false; }
+  }),
   payseller: () => guard(async () => pay(await api("/invoice", { kind: "seller" }))),
   topup: d => guard(async () => pay(await api("/invoice", { kind: "topup", pkg: +d.i }))),
   ss: d => { S.sell[d.k] = d.k === "stars" ? +d.v : d.v; if (d.k === "country") S.sell.method = d.v === "BD" ? "bKash" : "Binance"; const e = $("#sacc"); if (e) S.sell.acc = e.value; S.drawSell(); },
@@ -730,12 +964,90 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeSheet();
 });
 
+
+/* ---------- নতুন ফাইল নোটিফিকেশন (পপআপ + সাউন্ড + ভাইব্রেশন + পোলিং) ---------- */
+const NS = { last: 0, timer: null, ctx: null, hide: null };
+const unlockAudio = () => { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { NS.ctx = NS.ctx || new AC(); if (NS.ctx.state === "suspended") NS.ctx.resume(); } } catch (e) {} };
+document.addEventListener("pointerdown", unlockAudio, { once: true });
+function dropSound() {
+  if (!S.me || !S.me.n_sound) return;
+  try {
+    unlockAudio(); const x = NS.ctx; if (!x) return; const t0 = x.currentTime;
+    [[880, 0], [1318.5, .12], [1760, .24]].forEach(([f, d]) => {
+      const o = x.createOscillator(), g = x.createGain(); o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(x.destination);
+      g.gain.setValueAtTime(.0001, t0 + d); g.gain.exponentialRampToValueAtTime(.2, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d + .4);
+      o.start(t0 + d); o.stop(t0 + d + .45);
+    });
+  } catch (e) {}
+}
+function dropVibrate() {
+  if (!S.me || !S.me.n_vibe) return;
+  try { if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); else if (navigator.vibrate) navigator.vibrate([40, 70, 40]); } catch (e) {}
+}
+function hideDrop() {
+  clearTimeout(NS.hide); const c = document.querySelector("#drop .dcard"); if (!c) return;
+  c.classList.remove("in"); c.classList.add("out"); setTimeout(() => { if (c.isConnected && c.classList.contains("out")) c.remove(); }, 400);
+}
+function showDrop(d, more) {
+  const price = d.free ? "FREE" : [d.price_cr ? fmt(d.price_cr) + " cr" : "", d.price_stars ? "★ " + fmt(d.price_stars) : ""].filter(Boolean).join(" · ");
+  const el = $("#drop"); clearTimeout(NS.hide);
+  el.innerHTML = `<div class="dcard" role="alert"><i class="dbar"></i>
+    <div class="dtop"><span class="dhead">${esc(d.headline)}</span><button class="dx" data-a="dropx" aria-label="Close">×</button></div>
+    <div class="drow"><div class="ficon dthumb ${esc(d.ftype)}">${ic(TYPEIC[d.ftype] || "code", 26)}<span>${esc(d.ftype)}</span></div>
+      <div class="dmeta"><b>${esc(d.title)}</b><div class="chips"><span class="chip">${esc(d.ftype)}</span><span>${fsize(d.size)}</span><span class="dprice">${price}</span></div></div></div>
+    <button class="btn main wide dview" data-a="dropview" data-id="${+d.file_id || 0}">${t("viewnow")} ›</button>
+    ${more > 0 ? `<small class="dmore">+${more} more new file${more > 1 ? "s" : ""} in your notifications</small>` : ""}</div>`;
+  const card = el.firstElementChild; let y0 = null;
+  card.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive: true });
+  card.addEventListener("touchmove", e => { if (y0 !== null && e.touches[0].clientY - y0 < -30) { y0 = null; hideDrop(); } }, { passive: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("in")));
+  dropSound(); dropVibrate();
+  NS.hide = setTimeout(hideDrop, 8000);
+}
+async function openFile(id, quiet) {
+  hideDrop(); if (!id) return;
+  try {
+    const r = await api(`/file/${id}`);
+    openSheet(`<h3>${esc(r.file.title)}</h3><div class="spot" style="border-radius:22px;margin-top:10px">${fileCard(r.file)}</div>`);
+    S.openFid = id;
+  } catch (e) { if (!quiet) toast(e.message, "err"); }
+}
+async function pollDrops() {
+  if (document.hidden || !S.me || !S.me.notif_on) return;
+  try {
+    const r = await api(`/notify/poll?after=${NS.last}`);
+    NS.last = Math.max(NS.last, r.last || 0);
+    if (r.unread !== S.me.unread) { S.me.unread = r.unread; header(); }
+    if (r.items.length) showDrop(r.items[0], r.total - 1);
+  } catch (e) {}
+}
+function startDropPolling() {
+  NS.last = S.me.notif_last || 0;
+  clearInterval(NS.timer); NS.timer = setInterval(pollDrops, 25000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollDrops(); });
+}
+function sNotify() {
+  const u = S.me, row = (k, on, ti, su) => `<button class="tgl ${on ? "on" : ""}" data-a="ntog" data-k="${k}"><div><b>${ti}</b><small>${su}</small></div><span class="sw"></span></button>`;
+  openSheet(`<h3>${t("m_not")}</h3><p class="lead">${t("m_nots")}</p>
+    ${row("push", u.n_push, "Telegram alerts", "Bot sends a message when a new file is added")}
+    ${row("sound", u.n_sound, "Sound", "Short chime when the popup slides in")}
+    ${row("vibe", u.n_vibe, "Vibration", "Haptic buzz on new files")}
+    <button class="btn main wide" style="margin-top:14px" data-a="ntest">${ic("bell", 18)} Preview notification</button>`);
+}
+A.notifset = sNotify;
+A.ntog = d => guard(async () => { const v = !S.me["n_" + d.k]; await api("/notify/settings", { [d.k]: v }); S.me["n_" + d.k] = v; sNotify(); });
+A.ntest = () => { closeSheet(); setTimeout(() => showDrop({ file_id: 0, headline: "🔥 NEW FILE DROPPED!", title: "Sample Premium File", ftype: "ZIP", size: 3072, price_cr: 500, price_stars: 300, free: false }, 0), 300); };
+A.dropx = () => hideDrop();
+A.dropview = d => { hideDrop(); if (+d.id) { closeSheet(); openFile(+d.id); } };
+
 /* ---------- শুরু ---------- */
 (async function boot() {
   if (!INIT && !A9X) { $("#view").innerHTML = `<div class="empty">${ic("lock", 56)}<p>Open this app from Telegram.</p></div>`; return; }
   try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; document.title = r.cfg.brand; if (r.force && r.force.length) { showGate(r.force); return; } } catch (e) { $("#view").innerHTML = emptyBox(e.message); return; }
   const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param; if (sp === "wallet") S.tab = "wallet";
-  render();
+  await render(); startDropPolling();
+  const m = /^file[_-]?(\d+)$/.exec(sp || ""), qf = new URLSearchParams(location.search).get("file");   // "View Now" বাটন → সরাসরি ফাইল
+  const fid = +(qf || (m && m[1]) || 0); if (fid) openFile(fid);
 })();
 </script>
 </body>
