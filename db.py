@@ -65,6 +65,11 @@ def connect():
 def init():
     c = connect()
     c.executescript(SCHEMA)
+    # পুরনো ডাটাবেসে নতুন কলাম যোগ (ডেসক্রিপশন, লাইভ ডেমো, টিউটোরিয়াল ভিডিও)
+    have = {r[1] for r in c.execute("PRAGMA table_info(files)").fetchall()}
+    for col in ("descr", "demo", "video"):
+        if col not in have:
+            c.execute(f"ALTER TABLE files ADD COLUMN {col} TEXT DEFAULT ''")
     c.close()
 
 
