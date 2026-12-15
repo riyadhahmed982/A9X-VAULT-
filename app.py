@@ -272,6 +272,9 @@ def user_view(u):
         "slots": u["slots"], "slots_earned": u["slots_earned"],
         "referrals": c.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (u["id"],)).fetchone()[0],
         "unread": c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (u["id"],)).fetchone()[0],
+        "n_sound": bool(u.get("n_sound", 1)), "n_vibe": bool(u.get("n_vibe", 1)), "n_push": bool(u.get("n_push", 1)),
+        "notif_on": config.NEW_FILE_NOTIFY,
+        "notif_last": c.execute("SELECT COALESCE(MAX(id),0) FROM notifications WHERE user_id=? AND kind='drop'", (u["id"],)).fetchone()[0],
     }
 
 
@@ -721,6 +724,11 @@ def api_buy(u, fid):
             db.adjust(c, f["seller_id"], price, "sale", "Sold " + f["title"])
             c.execute("UPDATE users SET sales_cr=sales_cr+? WHERE id=?", (price, f["seller_id"]))
             db.notify(c, f["seller_id"], f"Sale: {f['title']} (+{price} credits)")
+            bonus = config.coin_to_star(price)
+            if bonus > 0:
+                db.adjust(c, f["seller_id"], bonus, "bonus", f"Coin→Star bonus: {f['title']}", unit="stars")
+                c.execute("UPDATE users SET stars_earned=stars_earned+? WHERE id=?", (bonus, f["seller_id"]))
+                db.notify(c, f["seller_id"], f"You Earned ⭐ {bonus} Stars")
         c.execute("INSERT INTO purchases(user_id,file_id,created_at) VALUES(?,?,?)", (u["id"], fid, now()))
         c.execute("UPDATE files SET downloads=downloads+1 WHERE id=?", (fid,))
         add_xp(c, u["id"], "purchase")
@@ -734,6 +742,107 @@ def api_send(u, fid):
         raise ApiError("Buy this file first.", 403)
     if not send_file_to(u["id"], fid):
         raise ApiError("Could not send the file. Make sure you started the bot.")
+
+
+# ---------------------------------------------------------------- নতুন ফাইল নোটিফিকেশন
+DROP_HEADLINES = ["🔥 NEW FILE DROPPED!", "✨ New Premium File Added!", "🚀 FRESH DROP IN THE VAULT!", "💎 New Premium File Unlocked!"]
+TYPE_EMOJI = {"APK": "🤖", "ZIP": "🗜️", "SCRIPT": "💻", "PDF": "📄"}
+
+
+def drop_headline(fid, free=False):
+    """একই ফাইলের জন্য অ্যাপ ও টেলিগ্রামে একই টাইটেল দেখানোর জন্য ফাইল আইডি থেকে ঠিক হয়।"""
+    return "🎁 FREE FILE DROPPED!" if free else DROP_HEADLINES[int(fid) % len(DROP_HEADLINES)]
+
+
+def _price_text(f):
+    if f["price_cr"] == 0 and f["price_stars"] == 0:
+        return "🆓 FREE"
+    parts = []
+    if f["price_cr"]:
+        parts.append(f"🪙 {f['price_cr']:,} credits")
+    if f["price_stars"]:
+        parts.append(f"⭐ {f['price_stars']:,} Stars")
+    return " · ".join(parts)
+
+
+def _fsize_text(b):
+    return f"{b / 1048576:.1f} MB" if b > 1048576 else f"{max(1, round(b / 1024))} KB"
+
+
+def drop_message(f):
+    from html import escape
+    free = f["price_cr"] == 0 and f["price_stars"] == 0
+    return (f"<b>{drop_headline(f['id'], free)}</b>\n\n"
+            f"<blockquote>{TYPE_EMOJI.get(f['ftype'], '📦')} <b>{escape(f['title'])}</b>\n\n"
+            f"🗂 {f['ftype']} · {_fsize_text(f['size'])}\n{_price_text(f)}</blockquote>\n\n"
+            f"🚀 <i>Be the first to grab it!</i>")
+
+
+def announce_file(fid):
+    """নতুন ফাইলের নোটিফিকেশন: (১) সব ইউজারের বেল লিস্টে এন্ট্রি → অ্যাপ খোলা থাকলে স্লাইড-ইন পপআপ,
+    (২) যাদের টেলিগ্রাম-অ্যালার্ট চালু তাদের বট থেকে মেসেজ + View Now বাটন। বিক্রেতা নিজে পান না।"""
+    try:
+        c = db.connect()
+        f = db.one(c, "SELECT * FROM files WHERE id=? AND status='active'", (fid,))
+        if not f:
+            c.close()
+            return
+        free = f["price_cr"] == 0 and f["price_stars"] == 0
+        c.execute("INSERT INTO notifications(user_id,text,kind,file_id,created_at) "
+                  "SELECT id,?, 'drop', ?, ? FROM users WHERE banned=0 AND id!=?",
+                  (drop_headline(fid, free), fid, now(), f["seller_id"]))
+        if config.NEW_FILE_TG_PUSH:
+            text, kb = drop_message(f), tg.file_kb(fid)
+            for r in c.execute("SELECT id FROM users WHERE banned=0 AND n_push=1 AND id!=?", (f["seller_id"],)).fetchall():
+                tg.send_message_retry(r["id"], text, kb)
+                time.sleep(0.04)  # টেলিগ্রামের সীমা (সেকেন্ডে ~৩০) মেনে
+        c.close()
+    except Exception:
+        app.logger.exception("announce_file failed")
+
+
+def drop_item(r):
+    free = r["price_cr"] == 0 and r["price_stars"] == 0
+    return {"id": r["id"], "file_id": r["file_id"], "title": r["title"], "ftype": r["ftype"], "size": r["size"],
+            "price_cr": r["price_cr"], "price_stars": r["price_stars"], "free": free,
+            "headline": drop_headline(r["file_id"], free), "created_at": r["created_at"]}
+
+
+@api("/notify/poll")
+def api_notify_poll(u):
+    """অ্যাপ খোলা থাকলে ক্লায়েন্ট কিছুক্ষণ পরপর এটা ডাকে; `after` এর পরের নতুন ড্রপগুলো ফেরত দেয়।"""
+    c = db.get()
+    after = num(request.args.get("after"), 0, 10 ** 12)
+    last = c.execute("SELECT COALESCE(MAX(id),0) FROM notifications WHERE user_id=? AND kind='drop'", (u["id"],)).fetchone()[0]
+    items, total = [], 0
+    if config.NEW_FILE_NOTIFY and last > after:
+        q = ("FROM notifications n JOIN files f ON f.id=n.file_id WHERE n.user_id=? AND n.kind='drop' "
+             "AND n.id>? AND f.status='active'")
+        total = c.execute("SELECT COUNT(*) " + q, (u["id"], after)).fetchone()[0]
+        items = [drop_item(r) for r in db.rows(c, "SELECT n.id,n.file_id,n.created_at,f.title,f.ftype,f.size,f.price_cr,f.price_stars "
+                                                  + q + " ORDER BY n.id DESC LIMIT 3", (u["id"], after))]
+    unread = c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (u["id"],)).fetchone()[0]
+    return {"items": items, "total": total, "last": last, "unread": unread}
+
+
+@api("/notify/settings", ("POST",))
+def api_notify_settings(u):
+    b = body()
+    col = {"sound": "n_sound", "vibe": "n_vibe", "push": "n_push"}
+    sets = [(col[k], 1 if b.get(k) else 0) for k in col if k in b]
+    if not sets:
+        raise ApiError("Nothing to change.")
+    c = db.get()
+    for name, val in sets:  # name এখানে শুধু ওপরের হোয়াইটলিস্ট থেকে আসে
+        c.execute(f"UPDATE users SET {name}=? WHERE id=?", (val, u["id"]))
+
+
+@api("/file/<int:fid>")
+def api_file_one(u, fid):
+    r = file_list(u, " AND f.id=:fid", {"fid": fid}, limit=1)
+    if not r:
+        raise ApiError("This file is no longer available.", 404)
+    return {"file": r[0]}
 
 
 @api("/files/publish", ("POST",))
@@ -772,15 +881,62 @@ def api_publish(u):
         raise ApiError(f"File is too large (max {config.MAX_FILE_MB} MB).")
     c = db.get()
     with db.tx(c):
-        c.execute("INSERT INTO files(seller_id,title,ftype,filename,path,size,price_cr,price_stars,created_at,descr,demo,video) "
-                  "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (u["id"], title, EXT_TYPE.get(ext, "SCRIPT"), safe, path, size, pc, ps, now(), descr, demo, video))
+        status = "pending" if (config.FILE_REVIEW and u["role"] != "admin") else "active"
+        cur = c.execute("INSERT INTO files(seller_id,title,ftype,filename,path,size,price_cr,price_stars,created_at,descr,demo,video,status) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (u["id"], title, EXT_TYPE.get(ext, "SCRIPT"), safe, path, size, pc, ps, now(), descr, demo, video, status))
+        new_fid = cur.lastrowid
         add_xp(c, u["id"], "publish")
+    if status == "pending":  # অ্যাডমিন রিভিউ না করা পর্যন্ত কেউ দেখবে না
+        from html import escape
+        alert_admins(f"🕓 <b>New file waiting for review</b>\n#{new_fid} {escape(title)} — by {escape(u['name'])}\nAdmin → File manager → Pending")
+    elif config.NEW_FILE_NOTIFY:  # সবাইকে নতুন ফাইলের নোটিফিকেশন (ব্যাকগ্রাউন্ডে, পাবলিশ আটকায় না)
+        threading.Thread(target=announce_file, args=(new_fid,), daemon=True).start()
+    return {"ok": True, "id": new_fid, "status": status}
 
 
 @api("/my/uploads")
 def api_uploads(u):
-    return {"files": db.rows(db.get(), "SELECT id,title,ftype,size,price_cr,price_stars,downloads,created_at,status "
+    return {"files": db.rows(db.get(), "SELECT id,title,ftype,size,price_cr,price_stars,downloads,created_at,status,descr,demo,video "
                                        "FROM files WHERE seller_id=? ORDER BY id DESC LIMIT 50", (u["id"],))}
+
+
+@api("/my/uploads/<int:fid>/edit", ("POST",))
+def api_edit_upload(u, fid):
+    b = body()
+    c = db.get()
+    row = c.execute("SELECT id FROM files WHERE id=? AND seller_id=? AND status!='removed'", (fid, u["id"])).fetchone()
+    if not row:
+        raise ApiError("File not found.", 404)
+    sets, vals = [], []
+    if "title" in b:
+        title = (b.get("title") or "").strip()[:80]
+        if len(title) < 3:
+            raise ApiError("Add a title (at least 3 characters).")
+        sets.append("title=?"); vals.append(title)
+    if "price_cr" in b:
+        sets.append("price_cr=?"); vals.append(num(b.get("price_cr"), 0, config.MAX_CR_PRICE))
+    if "price_stars" in b:
+        sets.append("price_stars=?"); vals.append(num(b.get("price_stars"), 0, config.MAX_STAR_PRICE))
+    if "descr" in b:
+        sets.append("descr=?"); vals.append((b.get("descr") or "").strip()[:600])
+    if "demo" in b:
+        demo = (b.get("demo") or "").strip()[:200]
+        if demo:
+            if demo.startswith("@") and re.fullmatch(r"@[A-Za-z0-9_]{3,40}", demo):
+                demo = "https://t.me/" + demo[1:]
+            elif not re.match(r"https?://[^\s]+$", demo, re.I):
+                raise ApiError("Live demo must be a website link (https://…) or a bot like @my_demo_bot.")
+        sets.append("demo=?"); vals.append(demo)
+    if "video" in b:
+        video = (b.get("video") or "").strip()[:200]
+        if video and not re.match(r"https?://[^\s]+$", video, re.I):
+            raise ApiError("Tutorial video must be a link starting with https://")
+        sets.append("video=?"); vals.append(video)
+    if not sets:
+        raise ApiError("Nothing to change.")
+    vals.append(fid)
+    c.execute(f"UPDATE files SET {','.join(sets)} WHERE id=?", vals)
+    return {"ok": True}
 
 
 @api("/my/uploads/<int:fid>/delete", ("POST",))
@@ -1070,7 +1226,12 @@ def api_request_vote(u, rid):
 @api("/notifications")
 def api_notifications(u):
     c = db.get()
-    items = db.rows(c, "SELECT text,read,created_at FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 30", (u["id"],))
+    items = db.rows(c, "SELECT n.text,n.read,n.created_at,n.kind,n.file_id,f.title,f.ftype,f.size,f.price_cr,f.price_stars,f.status "
+                       "FROM notifications n LEFT JOIN files f ON f.id=n.file_id AND n.kind='drop' "
+                       "WHERE n.user_id=? ORDER BY n.id DESC LIMIT 30", (u["id"],))
+    for x in items:
+        x["drop"] = x["kind"] == "drop" and x["status"] == "active"
+        x["free"] = bool(x["drop"]) and x["price_cr"] == 0 and x["price_stars"] == 0
     c.execute("UPDATE notifications SET read=1 WHERE user_id=?", (u["id"],))
     return {"items": items}
 
@@ -1218,6 +1379,7 @@ CONTROL = [
         ("⭐", "Stars sales", "Approve users selling Stars", "/admin?tab=sales", "sales"),
         ("💸", "Withdrawals", "Pay out seller earnings", "/admin?tab=wd", "wd"),
         ("🎟", "Promo codes", "Create and stop codes", "/admin?tab=promos", None),
+        ("🔁", "Coin → Star rewards", "Sale bonus tiers for sellers", "/admin?tab=coinstar", None),
     ]),
     ("Growth", [
         ("🔒", "Force join", "Channels users must join first", "/admin?tab=force", None),
@@ -1226,7 +1388,9 @@ CONTROL = [
         ("📢", "Broadcast", "Send a message to everyone", "/admin?tab=cast", None),
     ]),
     ("Files & hosting", [
-        ("📁", "Files & reports", "Remove or restore files", "/admin?tab=files", "reports"),
+        ("🗂", "File manager", "Search, edit, hide, approve every file", "/admin?tab=fm", None),
+        ("🕓", "Pending files", "Approve or reject new uploads", "/admin?tab=fm&status=pending", "pendingfiles"),
+        ("🚩", "File reports", "Reports from users", "/admin?tab=files", "reports"),
         ("🖥", "Hosting card", "Title, link and plans", "/admin?tab=settings&g=Hosting", None),
         ("📦", "Upload limits", "Maximum file size", "/admin?tab=settings&g=Files", None),
         ("🙋", "File requests", "What users ask for", "/admin?tab=reqs", None),
@@ -1240,8 +1404,8 @@ CONTROL = [
 ]
 
 TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
-        ("wd", "Withdrawals"), ("files", "Files & reports"), ("channels", "Channels"), ("force", "Force join"), ("promos", "Promo codes"),
-        ("reqs", "File requests"), ("cast", "Broadcast"),
+        ("wd", "Withdrawals"), ("fm", "File manager"), ("files", "Reports"), ("channels", "Channels"), ("force", "Force join"), ("promos", "Promo codes"),
+        ("coinstar", "Coin → Star"), ("reqs", "File requests"), ("cast", "Broadcast"),
         ("backup", "Backup & restore")]
 
 
@@ -1260,12 +1424,20 @@ def admin():
             "sales": one("SELECT COUNT(*) FROM star_sales WHERE status='pending'"),
             "wd": one("SELECT COUNT(*) FROM withdrawals WHERE status='pending'"),
             "reports": one("SELECT COUNT(*) FROM reports WHERE status='open'"),
+            "pendingfiles": one("SELECT COUNT(*) FROM files WHERE status='pending'"),
             "channels": one("SELECT COUNT(*) FROM channels WHERE status='pending'"),
         }
+        ctx["hero"] = [
+            ("📁", "Total Files", one("SELECT COUNT(*) FROM files"), "h1"),
+            ("👥", "Total Users", one("SELECT COUNT(*) FROM users"), "h2"),
+            ("🪙", "Total Coins", one("SELECT COALESCE(SUM(credits),0) FROM users"), "h3"),
+            ("⭐", "Total Stars", one("SELECT COALESCE(SUM(stars),0) FROM payments WHERE status='paid'"), "h4"),
+        ]
         ctx["stats"] = [
             ("Users", one("SELECT COUNT(*) FROM users")),
             ("New today", one("SELECT COUNT(*) FROM users WHERE created_at>?", (now() - 86400,))),
             ("Active files", one("SELECT COUNT(*) FROM files WHERE status='active'")),
+            ("Pending files", one("SELECT COUNT(*) FROM files WHERE status='pending'")),
             ("Stars received", one("SELECT COALESCE(SUM(stars),0) FROM payments WHERE status='paid'")),
             ("Seller requests waiting", one("SELECT COUNT(*) FROM seller_requests WHERE status='pending'")),
             ("Stars sales waiting", one("SELECT COUNT(*) FROM star_sales WHERE status='pending'")),
@@ -1283,12 +1455,16 @@ def admin():
         else:
             ctx["users"] = q("SELECT * FROM users ORDER BY created_at DESC LIMIT 50")
         ctx["q"] = s
+    elif tab == "coinstar":
+        ctx["tiers"] = sorted(config.COIN_TO_STAR_TIERS, key=lambda t: t["coins"])
     elif tab == "sellers":
         ctx["rows"] = q("SELECT r.*,u.name,u.username FROM seller_requests r JOIN users u ON u.id=r.user_id ORDER BY r.status='pending' DESC, r.id DESC LIMIT 60")
     elif tab == "sales":
         ctx["rows"] = q("SELECT s.*,u.name,u.username FROM star_sales s JOIN users u ON u.id=s.user_id ORDER BY s.status='pending' DESC, s.id DESC LIMIT 60")
     elif tab == "wd":
         ctx["rows"] = q("SELECT w.*,u.name,u.username FROM withdrawals w JOIN users u ON u.id=w.user_id ORDER BY w.status='pending' DESC, w.id DESC LIMIT 60")
+    elif tab == "fm":
+        ctx.update(file_manager_ctx(c))
     elif tab == "files":
         ctx["rows"] = q("SELECT f.id,f.title,f.ftype,f.size,f.price_cr,f.price_stars,f.downloads,f.status,u.name FROM files f JOIN users u ON u.id=f.seller_id ORDER BY f.id DESC LIMIT 80")
         ctx["reports"] = q("SELECT r.*,f.title,u.name FROM reports r JOIN files f ON f.id=r.file_id JOIN users u ON u.id=r.user_id WHERE r.status='open' ORDER BY r.id DESC")
@@ -1322,6 +1498,102 @@ def admin():
     elif tab == "reqs":
         ctx["rows"] = q("SELECT r.*,u.name FROM file_requests r JOIN users u ON u.id=r.user_id ORDER BY r.status='open' DESC, r.votes DESC LIMIT 80")
     return render_template("admin.html", **ctx)
+
+
+# ---------------------------------------------------------------- অ্যাডমিন: ফাইল ম্যানেজার
+FILE_STATUSES = ("active", "pending", "hidden", "rejected", "removed")
+FM_SORTS = {"new": "f.id DESC", "old": "f.id ASC", "dl": "f.downloads DESC, f.id DESC", "buyers": "buyers DESC, f.id DESC",
+            "price": "f.price_cr DESC, f.id DESC", "size": "f.size DESC, f.id DESC", "title": "f.title COLLATE NOCASE ASC"}
+FM_PER_PAGE = 25
+
+
+def file_manager_ctx(c):
+    from urllib.parse import urlencode
+    a = request.args
+    s, st, ty, sort = a.get("q", "").strip(), a.get("status", ""), a.get("type", ""), a.get("sort", "new")
+    seller = a.get("seller", "").strip()
+    page = num(a.get("page"), 1, 10 ** 6, 1)
+    out = {"statuses": FILE_STATUSES, "cats": CATS, "sorts": list(FM_SORTS), "f_q": s, "f_status": st, "f_type": ty,
+           "f_sort": sort if sort in FM_SORTS else "new", "f_seller": seller}
+    where, args = [], {}
+    if s:
+        where.append("(CAST(f.id AS TEXT)=:s OR f.title LIKE :l OR f.filename LIKE :l OR u.name LIKE :l OR u.username LIKE :l OR CAST(u.id AS TEXT)=:s)")
+        args.update(s=s.lstrip("#"), l="%" + s.lstrip("@") + "%")
+    if st in FILE_STATUSES:
+        where.append("f.status=:st"); args["st"] = st
+    if ty in CATS:
+        where.append("f.ftype=:ty"); args["ty"] = ty
+    if seller.isdigit():
+        where.append("f.seller_id=:sel"); args["sel"] = int(seller)
+    w = (" WHERE " + " AND ".join(where)) if where else ""
+    out["counts"] = {r["status"]: r["n"] for r in db.rows(c, "SELECT status,COUNT(*) n FROM files GROUP BY status")}
+    total = c.execute("SELECT COUNT(*) FROM files f JOIN users u ON u.id=f.seller_id" + w, args).fetchone()[0]
+    out["total"], out["page"], out["pages"] = total, page, max(1, -(-total // FM_PER_PAGE))
+    args.update(lim=FM_PER_PAGE, off=(page - 1) * FM_PER_PAGE)
+    out["files"] = db.rows(c, """SELECT f.id,f.title,f.ftype,f.filename,f.size,f.price_cr,f.price_stars,f.downloads,f.status,f.created_at,
+        u.id AS uid,u.name,u.username,
+        (SELECT COUNT(*) FROM purchases p WHERE p.file_id=f.id) AS buyers,
+        (SELECT COUNT(*) FROM reports r WHERE r.file_id=f.id AND r.status='open') AS reps
+        FROM files f JOIN users u ON u.id=f.seller_id""" + w + f" ORDER BY {FM_SORTS[out['f_sort']]} LIMIT :lim OFFSET :off", args)
+    out["qs"] = urlencode({k: v for k, v in (("q", s), ("status", st), ("type", ty), ("sort", out["f_sort"] if out["f_sort"] != "new" else ""), ("seller", seller)) if v})
+    out["back"] = "/admin?tab=fm&" + out["qs"] + (f"&page={page}" if page > 1 else "")
+    vid = num(a.get("view"), 0, 10 ** 9)
+    if vid:
+        out["back"] += f"&view={vid}"
+        f = db.one(c, "SELECT f.*,u.name,u.username,u.role AS urole FROM files f JOIN users u ON u.id=f.seller_id WHERE f.id=?", (vid,))
+        if f:
+            f["on_disk"] = bool(backup.resolve_path(f["path"]))
+            f["rating"] = round(f["rating_sum"] / f["rating_cnt"], 1) if f["rating_cnt"] else None
+            f["saved_n"] = c.execute("SELECT COUNT(*) FROM saved WHERE file_id=?", (vid,)).fetchone()[0]
+            f["buyers"] = db.rows(c, "SELECT u.id,u.name,u.username,p.created_at FROM purchases p JOIN users u ON u.id=p.user_id WHERE p.file_id=? ORDER BY p.created_at DESC LIMIT 100", (vid,))
+            f["reports"] = db.rows(c, "SELECT r.*,u.name FROM reports r JOIN users u ON u.id=r.user_id WHERE r.file_id=? ORDER BY r.id DESC LIMIT 30", (vid,))
+            out["fv"] = f
+    return out
+
+
+def set_file_status(c, fid, new, note=""):
+    """স্ট্যাটাস বদলায়। Pending→Active হলে সবাইকে নতুন-ফাইল নোটিফিকেশন যায়; Reject/Approve হলে সেলার জানতে পারেন।"""
+    from html import escape
+    f = db.one(c, "SELECT id,title,seller_id,status FROM files WHERE id=?", (fid,))
+    if not f or new not in FILE_STATUSES or f["status"] == new:
+        return False
+    c.execute("UPDATE files SET status=? WHERE id=?", (new, fid))
+    t = escape(f["title"])
+    if new == "rejected":
+        _push(f["seller_id"], f"❌ আপনার ফাইল “{t}” রিজেক্ট হয়েছে।" + (f"\nকারণ: {escape(note)}" if note else ""))
+    elif new == "active" and f["status"] in ("pending", "rejected"):
+        _push(f["seller_id"], f"✅ আপনার ফাইল “{t}” অ্যাপ্রুভ হয়েছে, এখন লাইভ।")
+        if f["status"] == "pending" and config.NEW_FILE_NOTIFY:
+            threading.Thread(target=announce_file, args=(fid,), daemon=True).start()
+    return True
+
+
+def delete_file_forever(c, fid):
+    f = db.one(c, "SELECT path FROM files WHERE id=?", (fid,))
+    if not f:
+        return False
+    with db.tx(c):
+        for tbl in ("purchases", "saved", "ratings", "reports"):
+            c.execute(f"DELETE FROM {tbl} WHERE file_id=?", (fid,))
+        c.execute("DELETE FROM notifications WHERE file_id=?", (fid,))
+        c.execute("DELETE FROM files WHERE id=?", (fid,))
+    p = backup.resolve_path(f["path"])
+    if p and os.path.abspath(p).startswith(os.path.abspath(config.UPLOAD_DIR)):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    return True
+
+
+@app.get("/admin/file/<int:fid>/download")
+@admin_required
+def admin_file_download(fid):
+    f = db.one(db.get(), "SELECT filename,path FROM files WHERE id=?", (fid,))
+    p = backup.resolve_path(f["path"]) if f else None
+    if not p:
+        abort(404)
+    return send_file(p, as_attachment=True, download_name=f["filename"])
 
 
 @app.get("/admin/backup")
@@ -1498,6 +1770,35 @@ def admin_action(act, f):
             flash("Promo saved.", "ok")
     elif act == "promo_toggle":
         c.execute("UPDATE promo SET active=1-active WHERE code=?", (f.get("code", ""),))
+    elif act == "tier_add":
+        coins, stars = num(f.get("coins")), num(f.get("stars"))
+        if coins <= 0 or stars <= 0:
+            raise ValueError("Coins and Stars must both be greater than 0")
+        tiers = list(config.COIN_TO_STAR_TIERS)
+        if any(t["coins"] == coins for t in tiers):
+            raise ValueError(f"A tier for {coins} coins already exists — edit it instead")
+        tiers.append({"coins": coins, "stars": stars})
+        save_settings({"COIN_TO_STAR_TIERS": json.dumps(config.normalize_tiers(tiers), ensure_ascii=False)})
+        flash(f"Tier added: {coins} coins = {stars} ⭐.", "ok")
+    elif act == "tier_edit":
+        old_coins, coins, stars = num(f.get("old_coins")), num(f.get("coins")), num(f.get("stars"))
+        if coins <= 0 or stars <= 0:
+            raise ValueError("Coins and Stars must both be greater than 0")
+        tiers = [t for t in config.COIN_TO_STAR_TIERS if t["coins"] != old_coins]
+        if any(t["coins"] == coins for t in tiers):
+            raise ValueError(f"A tier for {coins} coins already exists")
+        tiers.append({"coins": coins, "stars": stars})
+        save_settings({"COIN_TO_STAR_TIERS": json.dumps(config.normalize_tiers(tiers), ensure_ascii=False)})
+        flash(f"Tier updated: {coins} coins = {stars} ⭐.", "ok")
+    elif act == "tier_del":
+        coins = num(f.get("coins"))
+        tiers = [t for t in config.COIN_TO_STAR_TIERS if t["coins"] != coins]
+        if len(tiers) == len(config.COIN_TO_STAR_TIERS):
+            raise ValueError("Tier not found.")
+        if not tiers:
+            raise ValueError("Keep at least one tier — edit it instead of deleting the last one.")
+        save_settings({"COIN_TO_STAR_TIERS": json.dumps(config.normalize_tiers(tiers), ensure_ascii=False)})
+        flash(f"Tier removed: {coins} coins.", "ok")
     elif act == "backup_now":
         try:
             b = backup.make_backup("manual", include_files=f.get("files") == "1")
@@ -1550,6 +1851,66 @@ def admin_action(act, f):
     elif act == "bot_commands":
         tg.setup_commands()
         flash("Bot commands refreshed.", "ok")
+    elif act == "fm_status":
+        if set_file_status(c, rid, f.get("status", ""), f.get("note", "").strip()[:200]):
+            flash(f"File #{rid} → {f.get('status')}.", "ok")
+    elif act == "fm_bulk":
+        ids = [int(x) for x in f.getlist("ids") if x.isdigit()][:200]
+        op = f.get("op", "")
+        if not ids or not op:
+            raise ValueError("Select files and an action first.")
+        n = 0
+        for fid in ids:
+            if op == "delete_forever":
+                n += bool(delete_file_forever(c, fid))
+            elif op in FILE_STATUSES:
+                n += bool(set_file_status(c, fid, op, f.get("note", "").strip()[:200]))
+            elif op in ("hide", "unhide"):
+                row = db.one(c, "SELECT status FROM files WHERE id=?", (fid,))
+                if row and ((op == "hide" and row["status"] == "active") or (op == "unhide" and row["status"] == "hidden")):
+                    n += bool(set_file_status(c, fid, "hidden" if op == "hide" else "active"))
+        flash(f"{n} file(s) updated.", "ok")
+    elif act == "fm_delete":
+        flash("File deleted permanently." if delete_file_forever(c, rid) else "File not found.", "ok")
+    elif act == "fm_edit":
+        row = db.one(c, "SELECT * FROM files WHERE id=?", (rid,))
+        title = f.get("title", "").strip()[:120]
+        if not row or len(title) < 3:
+            raise ValueError("Title must be at least 3 characters.")
+        ftype = f.get("ftype") if f.get("ftype") in CATS else row["ftype"]
+        demo, video = f.get("demo", "").strip()[:200], f.get("video", "").strip()[:200]
+        if demo and not (re.fullmatch(r"@[A-Za-z0-9_]{3,40}", demo) or re.match(r"https?://[^\s]+$", demo, re.I)):
+            raise ValueError("Live demo must be https://… or @bot")
+        if demo.startswith("@"):
+            demo = "https://t.me/" + demo[1:]
+        if video and not re.match(r"https?://[^\s]+$", video, re.I):
+            raise ValueError("Tutorial video must start with https://")
+        path, filename, size = row["path"], row["filename"], row["size"]
+        up = request.files.get("file")
+        if up and up.filename:  # ফাইল বদলানো
+            ext = up.filename.rsplit(".", 1)[-1].lower() if "." in up.filename else ""
+            if ext not in config.ALLOWED_EXT:
+                raise ValueError("File type not allowed: ." + ext)
+            filename = re.sub(r"[^A-Za-z0-9._-]", "_", up.filename)[-80:]
+            newp = os.path.join(config.UPLOAD_DIR, uuid.uuid4().hex + "_" + filename)
+            up.save(newp)
+            size = os.path.getsize(newp)
+            if size > config.MAX_FILE_MB * 1024 * 1024:
+                os.remove(newp)
+                raise ValueError(f"File is too large (max {config.MAX_FILE_MB} MB).")
+            old_p = backup.resolve_path(path)
+            path = newp
+            if old_p and os.path.abspath(old_p).startswith(os.path.abspath(config.UPLOAD_DIR)):
+                try:
+                    os.remove(old_p)
+                except OSError:
+                    pass
+        c.execute("UPDATE files SET title=?,ftype=?,price_cr=?,price_stars=?,descr=?,demo=?,video=?,path=?,filename=?,size=? WHERE id=?",
+                  (title, ftype, num(f.get("price_cr"), 0, config.MAX_CR_PRICE), num(f.get("price_stars"), 0, config.MAX_STAR_PRICE),
+                   f.get("descr", "").strip()[:600], demo, video, path, filename, size, rid))
+        if f.get("status") in FILE_STATUSES:
+            set_file_status(c, rid, f["status"], f.get("note", "").strip()[:200])
+        flash("File saved.", "ok")
     elif act == "file_edit":
         title = f.get("title", "").strip()[:120]
         if title:
@@ -1654,6 +2015,9 @@ def admin_do():
         admin_action(request.form.get("action", ""), request.form)
     except Exception as e:  # যেন প্যানেল না ভাঙে
         flash(f"Error: {e}", "err")
+    back = request.form.get("back", "")
+    if request.form.get("tab") == "fm" and back.startswith("/admin?tab=fm") and "//" not in back and "\\" not in back:
+        return redirect(back)
     return redirect(url_for("admin", tab=request.form.get("tab", "dash"), q=request.form.get("q", ""), g=request.form.get("g") or None))
 
 
