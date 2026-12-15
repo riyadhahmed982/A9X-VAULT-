@@ -32,8 +32,8 @@
   .flash{padding:12px 16px;border-radius:14px;margin-bottom:14px;border:1px solid var(--line);background:var(--panel)}
   .flash.ok{color:var(--ok);border-color:rgba(127,212,176,.35)} .flash.err{color:var(--bad);border-color:rgba(224,112,127,.4)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-  .card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px 18px;
-        box-shadow:0 10px 30px -18px #000}
+  .card{background:linear-gradient(160deg,rgba(27,24,18,.78),rgba(20,18,13,.82));border:1px solid var(--line);border-radius:18px;padding:16px 18px;
+        box-shadow:0 10px 30px -18px #000;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   .card b{display:block;font-size:28px;line-height:1.2;font-weight:700;background:linear-gradient(90deg,#f6e3a1,#d9ad45);
         -webkit-background-clip:text;background-clip:text;color:transparent}
   .card span{color:var(--mut);font-size:13px}
@@ -117,22 +117,51 @@
   .pills .pill.on{color:#1a1203;border:0;background:linear-gradient(135deg,#f6e3a1,#d4a93f)}
   .bcard:target{outline:2px solid var(--gold)}
   @media(max-width:760px){.ctlgrid{grid-template-columns:1fr 1fr;gap:10px}.ctl{flex-direction:column;align-items:flex-start;padding:13px}.ctl .ci{width:42px;height:42px;font-size:21px}}
+  /* ---- প্রিমিয়াম হিরো স্ট্যাট কার্ড: গ্লাস + অ্যানিমেটেড গ্রেডিয়েন্ট বর্ডার + গ্লো ---- */
+  @keyframes spin{to{transform:rotate(1turn)}}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .herogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:18px 0 30px}
+  .hero{--a:#e5c15d;--b:#7c5cff;position:relative;isolation:isolate;border-radius:22px;padding:1.4px;overflow:hidden;
+        animation:rise .5s ease backwards;box-shadow:0 18px 40px -22px rgba(0,0,0,.65)}
+  .hero::before{content:"";position:absolute;inset:-60%;z-index:0;background:conic-gradient(from 0deg,var(--a),var(--b),#ff7ab8,var(--a));animation:spin 5s linear infinite}
+  .hero .hin{position:relative;z-index:1;height:100%;border-radius:20.5px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:10px;
+        background:linear-gradient(165deg,rgba(26,23,16,.9),rgba(10,9,7,.94));backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}
+  .hero .hico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none;
+        background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 10px 22px -8px var(--a)}
+  .hero .hnum{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1;background:linear-gradient(90deg,#fff,var(--a));
+        -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .hlbl{color:var(--mut);font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+  .hero .hglow{position:absolute;left:14px;right:14px;bottom:-14px;height:26px;z-index:0;filter:blur(16px);opacity:.55;border-radius:99px;
+        background:linear-gradient(90deg,var(--a),var(--b));animation:pulse 2.6s ease-in-out infinite}
+  .hero.h1{--a:#22d3ee;--b:#3b82f6}.hero.h2{--a:#ec4899;--b:#a78bfa}.hero.h3{--a:#fbbf24;--b:#fb7185}.hero.h4{--a:#34d399;--b:#22d3ee}
+  .hero:nth-child(2){animation-delay:.07s}.hero:nth-child(3){animation-delay:.14s}.hero:nth-child(4){animation-delay:.21s}
+  @media(prefers-reduced-motion:reduce){.hero::before,.hero .hglow{animation:none}}
   .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
   .bcard{display:grid;gap:10px}
   .blabel{font-weight:600}
   .bprev{height:120px;border-radius:14px;border:1px dashed var(--line);background:#0f0d09 center/cover no-repeat;display:grid;place-items:center}
+  .tag.hidden{color:#b7a77f;border-color:rgba(183,167,127,.45)}
+  .chips2{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.chips2 a{padding:6px 14px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+  .chips2 a.on{color:var(--gold);border-color:var(--gold);background:rgba(229,193,93,.1)}
+  .fmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px}.fmgrid div{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.fmgrid small{display:block;color:var(--mut);font-size:12px}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:16px 0;flex-wrap:wrap}
+  .bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+  .ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.ed label{display:grid;gap:5px;color:var(--mut);font-size:13px}.ed .full{grid-column:1/-1}
+  .ed input,.ed select,.ed textarea{width:100%}
+  form.inl{display:inline-block;margin:2px 2px 2px 0}
 </style>
 </head>
 <body>
 {% macro act(action, id, label, cls='') %}
 <form method="post" action="/admin/do" class="inl"{% if cls == 'danger' %} onsubmit="return confirm('Are you sure?')"{% endif %}>
-  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="tab" value="{{ tab }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="back" value="{{ back }}">
   <input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="id" value="{{ id }}">
   <button class="btn {{ cls }}">{{ label }}</button>
 </form>
 {% endmacro %}
 {% macro head(action) %}
-<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="action" value="{{ action }}">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="action" value="{{ action }}">
 {% endmacro %}
 <div class="wrap">
 <aside>
@@ -146,6 +175,20 @@
 
 {% if tab == 'dash' %}
   <h2>Control center</h2>
+  {% if hero %}
+  <div class="herogrid">
+    {% for ico, label, val, cls in hero %}
+    <div class="hero {{ cls }}">
+      <span class="hglow"></span>
+      <div class="hin">
+        <span class="hico">{{ ico }}</span>
+        <b class="hnum" data-count="{{ val }}">0</b>
+        <span class="hlbl">{{ label }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
   <p class="mut">One button for every job. Tap a button to edit that part — a red number means something is waiting for you.</p>
   {% set ns = namespace(i=0) %}
   {% for sec, items in control %}
@@ -289,7 +332,7 @@
   </table></div>
 
 {% elif tab == 'files' %}
-  <h2>Files &amp; reports</h2>
+  <h2>File reports</h2>
   <h3>Open reports</h3>
   <div class="tbl"><table>
     <tr><th>File</th><th>Reported by</th><th>Reason</th><th></th></tr>
@@ -297,20 +340,114 @@
       <td>{{ act('file_remove', r.file_id, 'Remove file', 'danger') }}{{ act('report_done', r.id, 'Dismiss') }}</td></tr>
     {% else %}<tr><td colspan="4" class="empty">No open reports.</td></tr>{% endfor %}
   </table></div>
-  <h3>All files</h3>
+  <p class="mut">All files (search, filter, edit, hide, approve) → <a href="/admin?tab=fm" style="color:var(--gold)">File manager</a></p>
+
+{% elif tab == 'fm' %}
+  <h2>File manager</h2>
+  {% set fq = ('&' ~ qs) if qs else '' %}
+  <div class="chips2">
+    <a href="/admin?tab=fm" class="{{ 'on' if not f_status }}">All · {{ counts.values()|sum }}</a>
+    {% for s in statuses %}<a href="/admin?tab=fm&status={{ s }}" class="{{ 'on' if f_status == s }}">{{ s|capitalize }} · {{ counts.get(s, 0) }}</a>{% endfor %}
+  </div>
+
+{% if fv %}
+  {% set f = fv %}
+  <p><a class="btn" href="/admin?tab=fm{{ fq }}">← Back to list</a></p>
+  <div class="card" style="margin-bottom:14px">
+    <h3 style="margin-top:0">#{{ f.id }} · {{ f.title }} <span class="tag {{ f.status }}">{{ f.status }}</span></h3>
+    <div class="fmgrid">
+      <div><small>Uploaded by</small><b style="font-size:16px;background:none;color:var(--ink);-webkit-text-fill-color:var(--ink)">{{ f.name }}</b>
+        <small>{% if f.username %}@{{ f.username }} · {% endif %}ID {{ f.seller_id }} · {{ f.urole }}</small>
+        <small><a href="/admin?tab=fm&seller={{ f.seller_id }}" style="color:var(--gold)">All files by this user</a> · <a href="/admin?tab=users&q={{ f.seller_id }}" style="color:var(--gold)">Open user</a></small></div>
+      <div><small>Uploaded on</small>{{ f.created_at|dt }}</div>
+      <div><small>Type · size</small>{{ f.ftype }} · {{ (f.size / 1024)|round(0)|int }} KB</div>
+      <div><small>File name</small>{{ f.filename }}<small>{{ 'On server ✓' if f.on_disk else '⚠ missing on server' }}</small></div>
+      <div><small>Downloads / buyers</small>{{ f.downloads }} downloads · {{ f.buyers|length }} buyers</div>
+      <div><small>Price</small>{{ f.price_cr }} cr · {{ f.price_stars }} ⭐</div>
+      <div><small>Rating · saved</small>{{ (f.rating ~ ' ★ (' ~ f.rating_cnt ~ ')') if f.rating else 'no ratings' }} · ♥ {{ f.saved_n }}</div>
+    </div>
+    <div>
+      {% if f.on_disk %}<a class="btn ok" href="/admin/file/{{ f.id }}/download">⬇ Download file</a>{% endif %}
+      {% if f.status in ('pending','rejected') %}{{ act('fm_status', f.id, '✓ Approve', 'ok') }}{% endif %}
+      {% if f.status == 'active' %}<form method="post" action="/admin/do" class="inl">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="status" value="hidden"><button class="btn">Hide</button></form>{% endif %}
+      {% if f.status == 'hidden' %}<form method="post" action="/admin/do" class="inl">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="status" value="active"><button class="btn ok">Unhide</button></form>{% endif %}
+      {% if f.status != 'removed' %}<form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Remove this file from the store? (You can restore it later)')">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="status" value="removed"><button class="btn danger">Delete</button></form>{% endif %}
+      <form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Delete forever? The file, its buyers list and reports will be erased. This cannot be undone.')">{{ head('fm_delete') }}<input type="hidden" name="id" value="{{ f.id }}"><button class="btn danger">Delete forever</button></form>
+    </div>
+  </div>
+
+  <h3>Edit</h3>
+  <form method="post" action="/admin/do" enctype="multipart/form-data" class="card">
+    {{ head('fm_edit') }}<input type="hidden" name="id" value="{{ f.id }}">
+    <div class="ed">
+      <label class="full">Title<input name="title" value="{{ f.title }}" maxlength="120" required></label>
+      <label>Category<select name="ftype">{% for c in cats %}<option {{ 'selected' if f.ftype == c }}>{{ c }}</option>{% endfor %}</select></label>
+      <label>Status<select name="status">{% for s in statuses %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+      <label>Price (credits)<input type="number" name="price_cr" min="0" value="{{ f.price_cr }}"></label>
+      <label>Price (Stars)<input type="number" name="price_stars" min="0" value="{{ f.price_stars }}"></label>
+      <label class="full">Description<textarea name="descr" rows="3" maxlength="600">{{ f.descr or '' }}</textarea></label>
+      <label>Live demo<input name="demo" value="{{ f.demo or '' }}" placeholder="https://… or @bot"></label>
+      <label>Tutorial video<input name="video" value="{{ f.video or '' }}" placeholder="https://…"></label>
+      <label>Reject reason (only used if status = rejected)<input name="note" maxlength="200" placeholder="Shown to the uploader"></label>
+      <label>Replace file (optional)<input type="file" name="file"></label>
+    </div>
+    <p><button class="btn main">Save changes</button></p>
+  </form>
+
+  <h3>Buyers ({{ f.buyers|length }})</h3>
+  <div class="tbl"><table><tr><th>User</th><th>Username</th><th>Bought</th></tr>
+    {% for b in f.buyers %}<tr><td><a href="/admin?tab=users&q={{ b.id }}">{{ b.name }}</a> <span class="mut">#{{ b.id }}</span></td><td>{{ ('@' ~ b.username) if b.username else '—' }}</td><td>{{ b.created_at|dt }}</td></tr>
+    {% else %}<tr><td colspan="3" class="empty">No buyers yet.</td></tr>{% endfor %}</table></div>
+  <h3>Reports</h3>
+  <div class="tbl"><table><tr><th>By</th><th>Reason</th><th>Status</th><th>When</th></tr>
+    {% for r in f.reports %}<tr><td>{{ r.name }}</td><td>{{ r.reason }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td><td>{{ r.created_at|dt }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No reports.</td></tr>{% endfor %}</table></div>
+
+{% else %}
+  <form method="get" action="/admin" class="row"><input type="hidden" name="tab" value="fm">
+    <label>Search<input name="q" value="{{ f_q }}" placeholder="title, file name, uploader, #id" style="min-width:240px"></label>
+    <label>Status<select name="status"><option value="">All</option>{% for s in statuses %}<option {{ 'selected' if f_status == s }}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Type<select name="type"><option value="">All</option>{% for c in cats %}<option {{ 'selected' if f_type == c }}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Sort<select name="sort">{% for s,l in [('new','Newest'),('old','Oldest'),('dl','Most downloads'),('buyers','Most buyers'),('price','Highest price'),('size','Largest'),('title','Title A–Z')] %}<option value="{{ s }}" {{ 'selected' if f_sort == s }}>{{ l }}</option>{% endfor %}</select></label>
+    <label>Uploader ID<input name="seller" value="{{ f_seller }}" inputmode="numeric" style="width:130px"></label>
+    <button class="btn main">Filter</button>{% if qs %}<a class="btn" href="/admin?tab=fm">Clear</a>{% endif %}
+  </form>
+  <p class="mut">{{ total }} file(s) · page {{ page }} / {{ pages }}</p>
+
+  <form id="bulkform" method="post" action="/admin/do" class="bulk" onsubmit="return confirm('Apply to all selected files?')">
+    {{ head('fm_bulk') }}
+    <span class="mut">Selected:</span>
+    <select name="op" required><option value="">Action…</option><option value="active">Set Active (approve)</option><option value="pending">Set Pending</option><option value="rejected">Set Rejected</option><option value="hide">Hide</option><option value="unhide">Unhide</option><option value="removed">Delete (remove)</option><option value="delete_forever">Delete forever</option></select>
+    <input name="note" placeholder="Reason (for reject)" maxlength="200">
+    <button class="btn ok">Apply</button>
+  </form>
   <div class="tbl"><table>
-    <tr><th>File</th><th>Seller</th><th>Type</th><th>Size</th><th>Price</th><th>Downloads</th><th>Status</th><th></th></tr>
-    {% for f in rows %}<tr><td>#{{ f.id }} {{ f.title }}</td><td>{{ f.name }}</td><td>{{ f.ftype }}</td><td>{{ (f.size / 1024)|round(0)|int }} KB</td>
-      <td>{{ f.price_cr }} cr · {{ f.price_stars }} ⭐</td><td>{{ f.downloads }}</td><td><span class="tag {{ f.status }}">{{ f.status }}</span></td>
-      <td>{% if f.status == 'active' %}{{ act('file_remove', f.id, 'Remove', 'danger') }}{% else %}{{ act('file_restore', f.id, 'Restore') }}{% endif %}
-        <details><summary class="btn">Edit</summary>
-          <form method="post" action="/admin/do">{{ head('file_edit') }}<input type="hidden" name="id" value="{{ f.id }}">
-            <label class="mut">Title<br><input name="title" value="{{ f.title }}" required></label>
-            <label class="mut">Credits<br><input type="number" name="price_cr" value="{{ f.price_cr }}" min="0"></label>
-            <label class="mut">Stars<br><input type="number" name="price_stars" value="{{ f.price_stars }}" min="0"></label>
-            <button class="btn ok">Save</button></form></details></td></tr>
-    {% else %}<tr><td colspan="8" class="empty">No files yet.</td></tr>{% endfor %}
+    <tr><th><input type="checkbox" onclick="document.querySelectorAll('.fmck').forEach(c=>c.checked=this.checked)" aria-label="Select all"></th><th>File</th><th>Uploader</th><th>Uploaded</th><th>Type · size</th><th>Price</th><th>↓ / buyers</th><th>Status</th><th></th></tr>
+    {% for f in files %}<tr>
+      <td><input class="fmck" type="checkbox" name="ids" value="{{ f.id }}" form="bulkform"></td>
+      <td><a href="/admin?tab=fm&view={{ f.id }}{{ fq }}" style="color:var(--gold)">#{{ f.id }} {{ f.title }}</a>{% if f.reps %} <span class="tag open">🚩 {{ f.reps }}</span>{% endif %}<br><small class="mut">{{ f.filename }}</small></td>
+      <td>{{ f.name }}<br><small class="mut"><a href="/admin?tab=fm&seller={{ f.uid }}">{{ ('@' ~ f.username) if f.username else 'ID ' ~ f.uid }}</a></small></td>
+      <td>{{ f.created_at|dt }}</td>
+      <td>{{ f.ftype }} · {{ (f.size / 1024)|round(0)|int }} KB</td>
+      <td>{{ f.price_cr }} cr · {{ f.price_stars }} ⭐</td>
+      <td>{{ f.downloads }} / {{ f.buyers }}</td>
+      <td><form method="post" action="/admin/do" class="inl">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}">
+        <select name="status" onchange="this.form.submit()">{% for s in statuses %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}</select></form></td>
+      <td>
+        {% if f.status == 'active' %}<form method="post" action="/admin/do" class="inl">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="status" value="hidden"><button class="btn">Hide</button></form>
+        {% elif f.status == 'hidden' %}<form method="post" action="/admin/do" class="inl">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="status" value="active"><button class="btn ok">Unhide</button></form>
+        {% elif f.status in ('pending','rejected') %}{{ act('fm_status', f.id, 'Approve', 'ok') }}{% endif %}
+        <a class="btn" href="/admin?tab=fm&view={{ f.id }}{{ fq }}">Edit</a>
+        {% if f.status != 'removed' %}<form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Remove this file from the store?')">{{ head('fm_status') }}<input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="status" value="removed"><button class="btn danger">Delete</button></form>{% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="9" class="empty">No files match.</td></tr>{% endfor %}
   </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn" href="/admin?tab=fm{{ fq }}&page={{ page - 1 }}">← Prev</a>{% endif %}
+    <span class="mut">Page {{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="btn" href="/admin?tab=fm{{ fq }}&page={{ page + 1 }}">Next →</a>{% endif %}
+  </div>
+{% endif %}
 
 {% elif tab == 'channels' %}
   <h2>Channel tasks</h2>
@@ -368,6 +505,59 @@
       <td><span class="tag {{ 'active' if r.active else 'off' }}">{{ 'active' if r.active else 'off' }}</span></td>
       <td><form method="post" action="/admin/do" class="inl">{{ head('promo_toggle') }}<input type="hidden" name="code" value="{{ r.code }}"><button class="btn">{{ 'Turn off' if r.active else 'Turn on' }}</button></form></td></tr>
     {% else %}<tr><td colspan="5" class="empty">No promo codes yet.</td></tr>{% endfor %}
+  </table></div>
+
+{% elif tab == 'coinstar' %}
+  <h2>Coin → Star rewards</h2>
+  <p class="mut">When a seller's file is bought with <b>Coins (credits)</b>, the biggest tier at or below that sale price decides the rate — the seller gets Coins for the sale <i>and</i> an automatic Star bonus on top, with a push: “You Earned ⭐ X Stars”. Pure Stars sales are unaffected — Stars already go straight to the seller there.</p>
+
+  <div class="card" style="margin-bottom:18px">
+    <h3 style="margin-top:0">Add a tier</h3>
+    <form class="row" method="post" action="/admin/do" style="margin-bottom:0">
+      {{ head('tier_add') }}
+      <label>Sale price (coins)<input type="number" name="coins" min="1" placeholder="e.g. 1000" required></label>
+      <label>Star reward<input type="number" name="stars" min="1" placeholder="e.g. 12" required></label>
+      <button class="btn main">Add tier</button>
+    </form>
+  </div>
+
+  <div class="herogrid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+  {% for t in tiers %}
+    <div class="hero {{ ['h1','h2','h3','h4'][loop.index0 % 4] }}">
+      <span class="hglow"></span>
+      <div class="hin">
+        <span class="hico">🔁</span>
+        <b class="hnum" data-count="{{ t.stars }}">0</b>
+        <span class="hlbl">⭐ per {{ "{:,}".format(t.coins) }} coins</span>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty">No tiers yet — add one above.</div>
+  {% endfor %}
+  </div>
+
+  <div class="tbl"><table>
+    <tr><th>Sale price (coins)</th><th>Star reward</th><th>Effective rate</th><th></th></tr>
+    {% for t in tiers %}<tr>
+      <td><b>{{ "{:,}".format(t.coins) }}</b> coins</td>
+      <td>{{ t.stars }} ⭐</td>
+      <td class="mut">≈ 1 ⭐ per {{ (t.coins / t.stars)|round(1) }} coins</td>
+      <td>
+        <details><summary class="btn">Edit</summary>
+          <form method="post" action="/admin/do">{{ head('tier_edit') }}
+            <input type="hidden" name="old_coins" value="{{ t.coins }}">
+            <label class="mut">Sale price (coins)<br><input type="number" name="coins" value="{{ t.coins }}" min="1" required></label>
+            <label class="mut">Star reward<br><input type="number" name="stars" value="{{ t.stars }}" min="1" required></label>
+            <button class="btn ok">Save</button>
+          </form>
+        </details>
+        <form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Delete this tier?')">
+          {{ head('tier_del') }}<input type="hidden" name="coins" value="{{ t.coins }}">
+          <button class="btn danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="empty">No tiers yet.</td></tr>{% endfor %}
   </table></div>
 
 {% elif tab == 'reqs' %}
@@ -438,6 +628,12 @@ document.querySelectorAll("table").forEach(t=>{const h=[...t.querySelectorAll("t
   t.querySelectorAll("tr").forEach(r=>{[...r.children].forEach((c,i)=>{if(c.tagName==="TD"&&!c.classList.contains("empty"))c.dataset.l=h[i]||""})})});
 const tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#0a0907");tg.setBackgroundColor("#0a0907")}catch(e){}}
 const on=document.querySelector("aside a.on");if(on&&on.scrollIntoView)on.scrollIntoView({inline:"center",block:"nearest"});
+document.querySelectorAll(".hnum[data-count]").forEach(el=>{
+  const target=parseInt(el.dataset.count,10)||0,dur=900,t0=performance.now();
+  (function step(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(target*e).toLocaleString();
+    if(p<1)requestAnimationFrame(step)})(t0)
+});
 </script>
 </body>
 </html>
