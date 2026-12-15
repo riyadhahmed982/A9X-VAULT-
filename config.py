@@ -108,6 +108,13 @@ WITHDRAW_MIN_STARS = _i("WITHDRAW_MIN_STARS", 10)
 
 # "Sell your Stars" (ইউজার Stars দেয়, আপনি টাকা পাঠান)
 ENABLE_SELL_STARS = _b("ENABLE_SELL_STARS", True)
+# হোস্টিং কার্ড (হোমপেজে) ও ফোর্স-জয়েন সেটিং — অ্যাডমিন প্যানেল → Settings থেকে বদলানো যায়
+HOSTING_ENABLED = _b("HOSTING_ENABLED", True)
+HOSTING_TITLE = _e("HOSTING_TITLE", "Free Hosting")
+HOSTING_SUB = _e("HOSTING_SUB", "Host your bots 24/7 · Premium plans")
+HOSTING_URL = _e("HOSTING_URL", "")
+HOSTING_PLANS = _e("HOSTING_PLANS", "")      # প্রতি লাইনে: নাম | দাম | বিবরণ
+FORCE_AUTO_APPROVE = _b("FORCE_AUTO_APPROVE", True)  # প্রাইভেট চ্যানেলে রিকোয়েস্ট এলে বট নিজেই অ্যাপ্রুভ করবে
 SELL_STARS_OPTIONS = [120, 240, 600, 1200]
 STARS_PER_USD = _i("STARS_PER_USD", 120)
 BDT_PER_USD = _i("BDT_PER_USD", 130)
@@ -166,6 +173,12 @@ EDITABLE = [
     ("PACKAGES", "json", 'Credit packages — JSON list: [{"credits":100,"bonus":0,"stars":154}]', "Money"),
     ("SELL_STARS_OPTIONS", "json", "Sell-Stars amounts — JSON list: [120, 240, 600]", "Money"),
     ("MAX_FILE_MB", "int", "Max upload size (MB)", "Files"),
+    ("HOSTING_ENABLED", "bool", "Show Hosting card on home", "Hosting"),
+    ("HOSTING_TITLE", "str", "Hosting card title", "Hosting"),
+    ("HOSTING_SUB", "str", "Hosting card subtitle", "Hosting"),
+    ("HOSTING_URL", "str", "Hosting site / bot link (https://… — opens from the Hosting page)", "Hosting"),
+    ("HOSTING_PLANS", "text", "Hosting plans — one per line: Name | Price | Details", "Hosting"),
+    ("FORCE_AUTO_APPROVE", "bool", "Force-join: auto-approve join requests of private channels", "Force join"),
 ]
 EDIT_TYPE = {k: t for k, t, _, _ in EDITABLE}
 DEFAULTS = {k: globals()[k] for k, _, _, _ in EDITABLE}
