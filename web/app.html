@@ -262,9 +262,15 @@ body{
   background-image:linear-gradient(150deg,var(--bg1),var(--bg2)),linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899,#fb923c,#34d399,#3b82f6);
   background-origin:padding-box,border-box;background-clip:padding-box,border-box;
   background-repeat:no-repeat,no-repeat;background-size:100% 100%,300% 100%;
-  animation:borderCycle 2.6s linear infinite,glowCycle 2.6s linear infinite}
+  contain:layout paint style;transform:translateZ(0);will-change:background-position,box-shadow;backface-visibility:hidden;
+  animation:borderCycle 2.6s linear infinite var(--delay,0s),glowCycle 2.6s linear infinite var(--delay,0s)}
 .card::after{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;pointer-events:none;
-  background:var(--a);box-shadow:0 0 9px var(--a);animation:dotc 3.2s linear infinite}
+  background:var(--a);box-shadow:0 0 9px var(--a);animation:dotc 3.2s linear infinite var(--delay,0s)}
+
+/* স্পিডে স্ক্রল করার সময় ভারী অ্যানিমেশন থেমে থাকে, থামলে ঠিক যেখানে ছিল সেখান থেকেই চলতে থাকে */
+body.scrolling{animation-play-state:paused!important}
+body.scrolling .aurora,body.scrolling #stars i,body.scrolling .card,body.scrolling .card::after,
+body.scrolling .btn.main:not(:disabled){animation-play-state:paused!important}
 .card::before{content:none}
 .card.hasbn{overflow:hidden}
 .bnr{position:absolute;inset:0;z-index:0;border-radius:inherit;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
@@ -556,6 +562,24 @@ const ago = ts => { const d = Math.floor((Date.now() / 1000 - ts) / 86400); retu
 const ago2 = ts => { const s = Date.now() / 1000 - ts; return s < 3600 ? Math.max(1, Math.round(s / 60)) + "m ago" : s < 86400 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
 const S = { me: null, cfg: null, tab: "home", ftab: "market", ftype: "", q: "", opened: new Set(), rate: 0 };
+
+/* ---------- কার্ডের আলো: সবসময় একই সময়-রেখায়, রিপ্লেস/রিসেট দেখাবে না ---------- */
+const APP_START = Date.now();
+function phaseDelay(ms) { return "-" + (((Date.now() - APP_START) % ms) / 1000) + "s"; }
+function syncCardGlow(root) {
+  (root.matches && root.matches(".card") ? [root] : []).concat([...(root.querySelectorAll ? root.querySelectorAll(".card") : [])])
+    .forEach(c => c.style.setProperty("--delay", phaseDelay(2600)));
+}
+new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) syncCardGlow(n); })
+  .observe(document.body, { childList: true, subtree: true });
+
+/* ---------- স্পিডে স্ক্রল করার সময় ভারী অ্যানিমেশন সাময়িক বন্ধ, যাতে লে-আউট না ভাঙে ---------- */
+let scrollT;
+window.addEventListener("scroll", () => {
+  document.body.classList.add("scrolling");
+  clearTimeout(scrollT);
+  scrollT = setTimeout(() => document.body.classList.remove("scrolling"), 160);
+}, { passive: true });
 
 async function api(path, body, method) {
   const o = { method: method || (body ? "POST" : "GET"), headers: { "X-Init-Data": INIT } };
