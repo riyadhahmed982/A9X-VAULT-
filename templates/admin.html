@@ -509,56 +509,22 @@
 
 {% elif tab == 'coinstar' %}
   <h2>Coin → Star rewards</h2>
-  <p class="mut">When a seller's file is bought with <b>Coins (credits)</b>, the biggest tier at or below that sale price decides the rate — the seller gets Coins for the sale <i>and</i> an automatic Star bonus on top, with a push: “You Earned ⭐ X Stars”. Pure Stars sales are unaffected — Stars already go straight to the seller there.</p>
-
-  <div class="card" style="margin-bottom:18px">
-    <h3 style="margin-top:0">Add a tier</h3>
-    <form class="row" method="post" action="/admin/do" style="margin-bottom:0">
-      {{ head('tier_add') }}
-      <label>Sale price (coins)<input type="number" name="coins" min="1" placeholder="e.g. 1000" required></label>
-      <label>Star reward<input type="number" name="stars" min="1" placeholder="e.g. 12" required></label>
-      <button class="btn main">Add tier</button>
-    </form>
-  </div>
+  <p class="mut">Sellers collect <b>Coins</b> from file sales. Every time their collected Coins reach the target, the Stars are added to their wallet <b>automatically</b> (with a notification: “🎉 You Earned {{ cfg_stars }} Stars!”). Extra Coins carry over to the next round. Pure Stars sales are unaffected.</p>
 
   <div class="herogrid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-  {% for t in tiers %}
-    <div class="hero {{ ['h1','h2','h3','h4'][loop.index0 % 4] }}">
-      <span class="hglow"></span>
-      <div class="hin">
-        <span class="hico">🔁</span>
-        <b class="hnum" data-count="{{ t.stars }}">0</b>
-        <span class="hlbl">⭐ per {{ "{:,}".format(t.coins) }} coins</span>
-      </div>
-    </div>
-  {% else %}
-    <div class="empty">No tiers yet — add one above.</div>
-  {% endfor %}
+    <div class="hero h1"><span class="hglow"></span><div class="hin"><span class="hico">🔁</span><b class="hnum" data-count="{{ rewards.given }}">0</b><span class="hlbl">⭐ given so far</span></div></div>
+    <div class="hero h2"><span class="hglow"></span><div class="hin"><span class="hico">👥</span><b class="hnum" data-count="{{ rewards.users }}">0</b><span class="hlbl">sellers rewarded</span></div></div>
   </div>
 
-  <div class="tbl"><table>
-    <tr><th>Sale price (coins)</th><th>Star reward</th><th>Effective rate</th><th></th></tr>
-    {% for t in tiers %}<tr>
-      <td><b>{{ "{:,}".format(t.coins) }}</b> coins</td>
-      <td>{{ t.stars }} ⭐</td>
-      <td class="mut">≈ 1 ⭐ per {{ (t.coins / t.stars)|round(1) }} coins</td>
-      <td>
-        <details><summary class="btn">Edit</summary>
-          <form method="post" action="/admin/do">{{ head('tier_edit') }}
-            <input type="hidden" name="old_coins" value="{{ t.coins }}">
-            <label class="mut">Sale price (coins)<br><input type="number" name="coins" value="{{ t.coins }}" min="1" required></label>
-            <label class="mut">Star reward<br><input type="number" name="stars" value="{{ t.stars }}" min="1" required></label>
-            <button class="btn ok">Save</button>
-          </form>
-        </details>
-        <form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Delete this tier?')">
-          {{ head('tier_del') }}<input type="hidden" name="coins" value="{{ t.coins }}">
-          <button class="btn danger">Delete</button>
-        </form>
-      </td>
-    </tr>
-    {% else %}<tr><td colspan="4" class="empty">No tiers yet.</td></tr>{% endfor %}
-  </table></div>
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">Reward rule</h3>
+    <form class="row" method="post" action="/admin/do" style="margin-bottom:0">
+      {{ head('coinstar_save') }}
+      <label>Every … coins collected<input type="number" name="coins" min="1" value="{{ cfg_coins }}" required></label>
+      <label>… gives … Stars<input type="number" name="stars" min="1" value="{{ cfg_stars }}" required></label>
+      <button class="btn main">Save</button>
+    </form>
+  </div>
 
 {% elif tab == 'reqs' %}
   <h2>File requests</h2>
