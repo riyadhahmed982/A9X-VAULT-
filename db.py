@@ -83,6 +83,97 @@ def init():
     for col in ("n_sound", "n_vibe", "n_push"):
         if col not in uh:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 1")
+    # Coin → Star: পরের Star-এর জন্য জমা হওয়া Coin (০ থেকে COIN_STAR_COINS-1)
+    if "coin_pool" not in uh:
+        c.execute("ALTER TABLE users ADD COLUMN coin_pool INTEGER DEFAULT 0")
+    c.execute("CREATE INDEX IF NOT EXISTS notif_user ON notifications(user_id, id)")
+    c.close()
+
+
+def get():
+    if has_request_context():
+        if "db" not in g:
+            g.db = connect()
+        return g.db
+    return connect()
+
+
+def close(_=None):
+    c = g.pop("db", None)
+    if c:
+        c.close()
+
+
+@contextmanager
+def tx(c):
+    """সব বা কিছুই না: মাঝখানে এরর হলে পুরো লেনদেন বাতিল।"""
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        yield c
+        c.execute("COMMIT")
+    except BaseException:
+        c.execute("ROLLBACK")
+        raise
+
+
+def one(c, sql, args=()):
+    r = c.execute(sql, args).fetchone()
+    return dict(r) if r else None
+
+
+def rows(c, sql, args=()):
+    return [dict(r) for r in c.execute(sql, args).fetchall()]
+
+
+EARN_TYPES = {"daily", "streak", "referral", "task", "ad", "promo"}
+
+
+def adjust(c, uid, delta, ttype, note="", unit="cr"):
+    """ব্যালেন্স বদলায় ও লেনদেন লিখে। ব্যালেন্স মাইনাসে যাবে এমন হলে False দেয়।"""
+    col = "credits" if unit == "cr" else "stars"
+    cur = c.execute(f"UPDATE users SET {col}={col}+? WHERE id=? AND {col}+?>=0", (delta, uid, delta))
+    if cur.rowcount == 0:
+        return False
+    if unit == "cr" and delta > 0 and ttype in EARN_TYPES:
+        c.execute("UPDATE users SET credits_earned=credits_earned+? WHERE id=?", (delta, uid))
+    c.execute("INSERT INTO transactions(user_id,type,amount,unit,note,created_at) VALUES(?,?,?,?,?,?)",
+              (uid, ttype, delta, unit, note, int(time.time())))
+    return True
+
+
+def notify(c, uid, text):
+    c.execute("INSERT INTO notifications(user_id,text,created_at) VALUES(?,?,?)", (uid, text, int(time.time())))
+
+
+def add_sale_coins(c, uid, coins):
+    """সেলারের বিক্রির Coin জমা করে। জমা Coin COIN_STAR_COINS পূর্ণ হলেই অটো COIN_STAR_STARS Star ওয়ালেটে যোগ হয়
+    (বাড়তি Coin পরের রাউন্ডে থেকে যায়)। চলমান tx-এর ভেতরে ডাকতে হবে। যত Star যোগ হলো তা ফেরত দেয় (০ হলে কিছু না)।"""
+    unit, reward = max(1, int(config.COIN_STAR_COINS)), max(1, int(config.COIN_STAR_STARS))
+    if coins <= 0:
+        return 0
+    row = c.execute("SELECT COALESCE(coin_pool,0) FROM users WHERE id=?", (uid,)).fetchone()
+    if row is None:
+        return 0
+    total = row[0] + coins
+    rounds, pool = divmod(total, unit)
+    c.execute("UPDATE users SET coin_pool=? WHERE id=?", (pool, uid))
+    stars = rounds * reward
+    if stars > 0:
+        adjust(c, uid, stars, "bonus", f"Coin→Star reward: {rounds}×{unit} coins", unit="stars")
+        c.execute("UPDATE users SET stars_earned=stars_earned+? WHERE id=?", (stars, uid))
+        c.execute("INSERT INTO notifications(user_id,text,kind,created_at) VALUES(?,?,?,?)",
+                  (uid, f"🎉 You Earned {stars} Stars!", "reward", int(time.time())))
+    return stars
+
+    nh = {r[1] for r in c.execute("PRAGMA table_info(notifications)").fetchall()}
+    if "kind" not in nh:
+        c.execute("ALTER TABLE notifications ADD COLUMN kind TEXT DEFAULT ''")
+    if "file_id" not in nh:
+        c.execute("ALTER TABLE notifications ADD COLUMN file_id INTEGER DEFAULT 0")
+    uh = {r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()}
+    for col in ("n_sound", "n_vibe", "n_push"):
+        if col not in uh:
+            c.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 1")
     c.execute("CREATE INDEX IF NOT EXISTS notif_user ON notifications(user_id, id)")
     c.close()
 
