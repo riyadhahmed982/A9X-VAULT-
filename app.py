@@ -269,12 +269,15 @@ def user_view(u):
         "level": lv, "title": title, "xp": inlv, "xp_need": config.XP_PER_LEVEL,
         "credits_earned": u["credits_earned"], "tasks_done": u["tasks_done"],
         "sales_cr": u["sales_cr"], "stars_earned": u["stars_earned"],
+        "coin_pool": min(u.get("coin_pool") or 0, max(1, config.COIN_STAR_COINS) - 1),
+        "coin_unit": max(1, config.COIN_STAR_COINS), "coin_reward": max(1, config.COIN_STAR_STARS),
         "slots": u["slots"], "slots_earned": u["slots_earned"],
         "referrals": c.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (u["id"],)).fetchone()[0],
         "unread": c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (u["id"],)).fetchone()[0],
         "n_sound": bool(u.get("n_sound", 1)), "n_vibe": bool(u.get("n_vibe", 1)), "n_push": bool(u.get("n_push", 1)),
         "notif_on": config.NEW_FILE_NOTIFY,
         "notif_last": c.execute("SELECT COALESCE(MAX(id),0) FROM notifications WHERE user_id=? AND kind='drop'", (u["id"],)).fetchone()[0],
+        "reward_last": c.execute("SELECT COALESCE(MAX(id),0) FROM notifications WHERE user_id=? AND kind='reward'", (u["id"],)).fetchone()[0],
     }
 
 
@@ -717,6 +720,7 @@ def api_buy(u, fid):
     price = f["price_cr"]
     if price <= 0 and f["price_stars"] > 0:
         raise ApiError("This file can't be bought with credits.")
+    bonus = 0
     with db.tx(c):
         if price > 0:
             if not db.adjust(c, u["id"], -price, "purchase", "Bought " + f["title"]):
@@ -724,14 +728,15 @@ def api_buy(u, fid):
             db.adjust(c, f["seller_id"], price, "sale", "Sold " + f["title"])
             c.execute("UPDATE users SET sales_cr=sales_cr+? WHERE id=?", (price, f["seller_id"]))
             db.notify(c, f["seller_id"], f"Sale: {f['title']} (+{price} credits)")
-            bonus = config.coin_to_star(price)
-            if bonus > 0:
-                db.adjust(c, f["seller_id"], bonus, "bonus", f"Coin→Star bonus: {f['title']}", unit="stars")
-                c.execute("UPDATE users SET stars_earned=stars_earned+? WHERE id=?", (bonus, f["seller_id"]))
-                db.notify(c, f["seller_id"], f"You Earned ⭐ {bonus} Stars")
+            bonus = db.add_sale_coins(c, f["seller_id"], price)   # 100 Coin পূর্ণ হলে অটো 10 Star
         c.execute("INSERT INTO purchases(user_id,file_id,created_at) VALUES(?,?,?)", (u["id"], fid, now()))
         c.execute("UPDATE files SET downloads=downloads+1 WHERE id=?", (fid,))
         add_xp(c, u["id"], "purchase")
+    if bonus:  # কমিট হয়ে যাওয়ার পর সেলারকে টেলিগ্রামেও জানানো (ব্যর্থ হলে বিক্রি আটকাবে না)
+        try:
+            tg.send_message(f["seller_id"], f"🎉 <b>You Earned {bonus} Stars!</b>")
+        except Exception:
+            app.logger.exception("star reward push failed")
     return {"ok": True, "sent": send_file_to(u["id"], fid)}
 
 
@@ -822,7 +827,12 @@ def api_notify_poll(u):
         items = [drop_item(r) for r in db.rows(c, "SELECT n.id,n.file_id,n.created_at,f.title,f.ftype,f.size,f.price_cr,f.price_stars "
                                                   + q + " ORDER BY n.id DESC LIMIT 3", (u["id"], after))]
     unread = c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (u["id"],)).fetchone()[0]
-    return {"items": items, "total": total, "last": last, "unread": unread}
+    # Coin → Star রিওয়ার্ড পপআপ (নতুন ফাইল অ্যালার্ট বন্ধ থাকলেও আসবে)
+    rafter = num(request.args.get("rafter"), 0, 10 ** 12)
+    rewards = db.rows(c, "SELECT id,text FROM notifications WHERE user_id=? AND kind='reward' AND id>? ORDER BY id DESC LIMIT 3",
+                      (u["id"], rafter))
+    return {"items": items, "total": total, "last": last, "unread": unread,
+            "rewards": rewards, "rlast": rewards[0]["id"] if rewards else rafter}
 
 
 @api("/notify/settings", ("POST",))
@@ -1379,7 +1389,7 @@ CONTROL = [
         ("⭐", "Stars sales", "Approve users selling Stars", "/admin?tab=sales", "sales"),
         ("💸", "Withdrawals", "Pay out seller earnings", "/admin?tab=wd", "wd"),
         ("🎟", "Promo codes", "Create and stop codes", "/admin?tab=promos", None),
-        ("🔁", "Coin → Star rewards", "Sale bonus tiers for sellers", "/admin?tab=coinstar", None),
+        ("🔁", "Coin → Star rewards", "Auto Stars for every Coins collected", "/admin?tab=coinstar", None),
     ]),
     ("Growth", [
         ("🔒", "Force join", "Channels users must join first", "/admin?tab=force", None),
@@ -1414,7 +1424,8 @@ TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banne
 def admin():
     tab = request.args.get("tab", "dash")
     c = db.get()
-    ctx = {"tab": tab, "tabs": TABS, "csrf": session.get("csrf", ""), "brand": config.BRAND}
+    ctx = {"tab": tab, "tabs": TABS, "csrf": session.get("csrf", ""), "brand": config.BRAND,
+           "cfg_coins": config.COIN_STAR_COINS, "cfg_stars": config.COIN_STAR_STARS}
     q = lambda s, a=(): db.rows(c, s, a)
     one = lambda s, a=(): c.execute(s, a).fetchone()[0]
     if tab == "dash":
@@ -1456,7 +1467,8 @@ def admin():
             ctx["users"] = q("SELECT * FROM users ORDER BY created_at DESC LIMIT 50")
         ctx["q"] = s
     elif tab == "coinstar":
-        ctx["tiers"] = sorted(config.COIN_TO_STAR_TIERS, key=lambda t: t["coins"])
+        ctx["rewards"] = {"given": one("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='bonus' AND unit='stars'"),
+                          "users": one("SELECT COUNT(DISTINCT user_id) FROM transactions WHERE type='bonus' AND unit='stars'")}
     elif tab == "sellers":
         ctx["rows"] = q("SELECT r.*,u.name,u.username FROM seller_requests r JOIN users u ON u.id=r.user_id ORDER BY r.status='pending' DESC, r.id DESC LIMIT 60")
     elif tab == "sales":
@@ -1770,35 +1782,12 @@ def admin_action(act, f):
             flash("Promo saved.", "ok")
     elif act == "promo_toggle":
         c.execute("UPDATE promo SET active=1-active WHERE code=?", (f.get("code", ""),))
-    elif act == "tier_add":
-        coins, stars = num(f.get("coins")), num(f.get("stars"))
+    elif act == "coinstar_save":
+        coins, stars = num(f.get("coins"), 0, 10 ** 7), num(f.get("stars"), 0, 10 ** 6)
         if coins <= 0 or stars <= 0:
             raise ValueError("Coins and Stars must both be greater than 0")
-        tiers = list(config.COIN_TO_STAR_TIERS)
-        if any(t["coins"] == coins for t in tiers):
-            raise ValueError(f"A tier for {coins} coins already exists — edit it instead")
-        tiers.append({"coins": coins, "stars": stars})
-        save_settings({"COIN_TO_STAR_TIERS": json.dumps(config.normalize_tiers(tiers), ensure_ascii=False)})
-        flash(f"Tier added: {coins} coins = {stars} ⭐.", "ok")
-    elif act == "tier_edit":
-        old_coins, coins, stars = num(f.get("old_coins")), num(f.get("coins")), num(f.get("stars"))
-        if coins <= 0 or stars <= 0:
-            raise ValueError("Coins and Stars must both be greater than 0")
-        tiers = [t for t in config.COIN_TO_STAR_TIERS if t["coins"] != old_coins]
-        if any(t["coins"] == coins for t in tiers):
-            raise ValueError(f"A tier for {coins} coins already exists")
-        tiers.append({"coins": coins, "stars": stars})
-        save_settings({"COIN_TO_STAR_TIERS": json.dumps(config.normalize_tiers(tiers), ensure_ascii=False)})
-        flash(f"Tier updated: {coins} coins = {stars} ⭐.", "ok")
-    elif act == "tier_del":
-        coins = num(f.get("coins"))
-        tiers = [t for t in config.COIN_TO_STAR_TIERS if t["coins"] != coins]
-        if len(tiers) == len(config.COIN_TO_STAR_TIERS):
-            raise ValueError("Tier not found.")
-        if not tiers:
-            raise ValueError("Keep at least one tier — edit it instead of deleting the last one.")
-        save_settings({"COIN_TO_STAR_TIERS": json.dumps(config.normalize_tiers(tiers), ensure_ascii=False)})
-        flash(f"Tier removed: {coins} coins.", "ok")
+        save_settings({"COIN_STAR_COINS": str(coins), "COIN_STAR_STARS": str(stars)})
+        flash(f"Saved: every {coins} coins collected = {stars} ⭐ automatically.", "ok")
     elif act == "backup_now":
         try:
             b = backup.make_backup("manual", include_files=f.get("files") == "1")
