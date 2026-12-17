@@ -203,19 +203,19 @@ input:focus,textarea:focus{outline:2px solid #d4a93f}
 :root{--c-cyan:#22d3ee;--c-blue:#3b82f6;--c-vio:#8b5cf6;--c-pink:#ec4899;--c-rose:#fb7185;--c-org:#fb923c;--c-gold:#fbbf24;--c-green:#34d399;--c-teal:#2dd4bf;--c-lime:#a3e635;--line:rgba(255,255,255,.10)}
 html{scroll-behavior:auto}
 
-/* 1) animated dark gradient background — deep purple + blue + black, slow moving */
-body{
+/* 1) animated dark gradient background — deep purple + blue + black, slow moving
+      (দুইটা ফিক্সড লেয়ার: স্থির রেডিয়াল + ধীরে সরে যাওয়া গাঢ় গ্রেডিয়েন্ট; দুটোই GPU-তে চলে, স্ক্রলে রিপেইন্ট হয় না) */
+body{background:#05040a!important;background-attachment:scroll!important}
+body::before,body::after{content:"";position:fixed;left:0;top:0;pointer-events:none}
+body::before{width:100%;height:100%;z-index:-3;
   background:
     radial-gradient(1200px 800px at 10% -10%,rgba(99,60,210,.32),transparent 60%),
     radial-gradient(1100px 750px at 95% 15%,rgba(32,80,200,.26),transparent 60%),
     radial-gradient(950px 700px at 20% 105%,rgba(140,30,170,.20),transparent 60%),
-    radial-gradient(850px 650px at 100% 100%,rgba(10,16,60,.30),transparent 65%),
-    linear-gradient(160deg,#0b0714,#05040a 45%,#08050f 100%)
-    !important;
-  background-size:100% 100%,100% 100%,100% 100%,100% 100%,220% 220%!important;
-  background-attachment:fixed!important;
-  animation:bgShift 26s ease-in-out infinite alternate}
-@keyframes bgShift{0%{background-position:0 0,0 0,0 0,0 0,0% 0%}50%{background-position:0 0,0 0,0 0,0 0,100% 60%}100%{background-position:0 0,0 0,0 0,0 0,30% 100%}}
+    radial-gradient(850px 650px at 100% 100%,rgba(10,16,60,.30),transparent 65%)}
+body::after{width:220vw;height:220vh;z-index:-4;background:linear-gradient(160deg,#0b0714,#05040a 45%,#08050f 100%);
+  will-change:transform;animation:bgShift 26s ease-in-out infinite alternate}
+@keyframes bgShift{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(-120vw,-72vh,0)}100%{transform:translate3d(-36vw,-120vh,0)}}
 
 /* 2) glowing aurora / mesh gradient blobs floating behind everything */
 .aurora{position:fixed;inset:-15%;z-index:-1;pointer-events:none;will-change:transform;animation:drift 40s ease-in-out infinite alternate;
@@ -226,7 +226,7 @@ body{
 
 /* 3) subtle animated particles / stars floating */
 #stars{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;overflow:hidden}
-#stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;top:0;left:0;
+#stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;top:0;left:0;will-change:transform,opacity;
   box-shadow:6vw 8vh 0 0 #fff,18vw 22vh 0 0 #fff,32vw 5vh 0 0 #fff,44vw 35vh 0 0 #fff,
     58vw 12vh 0 0 #fff,70vw 48vh 0 0 #fff,83vw 18vh 0 0 #fff,95vw 55vh 0 0 #fff,
     10vw 60vh 0 0 #fff,24vw 75vh 0 0 #fff,38vw 90vh 0 0 #fff,50vw 65vh 0 0 #fff,
@@ -261,18 +261,15 @@ body{
   position:relative;border:1.5px solid transparent!important;
   background-image:linear-gradient(150deg,var(--bg1),var(--bg2)),linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899,#fb923c,#34d399,#3b82f6);
   background-origin:padding-box,border-box;background-clip:padding-box,border-box;
-  background-repeat:no-repeat,no-repeat;background-size:100% 100%,300% 100%;
-  contain:layout paint style;transform:translateZ(0);will-change:background-position,box-shadow;backface-visibility:hidden;
-  animation:borderCycle 2.6s linear infinite var(--delay,0s),glowCycle 2.6s linear infinite var(--delay,0s)}
+  background-repeat:no-repeat,repeat-x;background-size:100% 100%,300% 100%;
+  animation:borderCycle 2.6s linear infinite,glowCycle 2.6s linear infinite}
 .card::after{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;pointer-events:none;
-  background:var(--a);box-shadow:0 0 9px var(--a);animation:dotc 3.2s linear infinite var(--delay,0s)}
-
-/* স্পিডে স্ক্রল করার সময় ভারী অ্যানিমেশন থেমে থাকে, থামলে ঠিক যেখানে ছিল সেখান থেকেই চলতে থাকে */
-body.scrolling{animation-play-state:paused!important}
-body.scrolling .aurora,body.scrolling #stars i,body.scrolling .card,body.scrolling .card::after,
-body.scrolling .btn.main:not(:disabled){animation-play-state:paused!important}
+  background:var(--a);box-shadow:0 0 9px var(--a);animation:dotc 3.2s linear infinite}
 .card::before{content:none}
 .card.hasbn{overflow:hidden}
+/* পারফরম্যান্স: কার্ডের ব্যাকগ্রাউন্ড আগে থেকেই পুরো অপাক (opaque), তাই blur দেখা যায় না — শুধু প্রতি ফ্রেমে GPU-কে খাটাত। স্ক্রিনের বাইরের কার্ডে অ্যানিমেশন বন্ধ থাকে */
+.card{backdrop-filter:none;-webkit-backdrop-filter:none}
+.card.ofs,.card.ofs::after{animation:none}
 .bnr{position:absolute;inset:0;z-index:0;border-radius:inherit;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
 .bnr::after{content:"";position:absolute;inset:0;background:linear-gradient(95deg,rgba(7,6,12,.82) 0%,rgba(7,6,12,.45) 55%,rgba(7,6,12,.12) 100%)}
 .hasbn>*:not(.bnr){position:relative;z-index:1}
@@ -412,6 +409,20 @@ textarea{resize:vertical;min-height:84px}
 .logo{flex:none}
 .search{background:linear-gradient(#120f09,#120f09) padding-box,linear-gradient(90deg,#d4a93f,#8a6420,#ecd28a) border-box}
 @media(max-width:420px){#top{gap:8px}.logo{width:34px;height:34px;border-radius:11px}.bname{font-size:15px}.pill{padding:8px 10px;font-size:14px;gap:5px}#top{padding-left:12px;padding-right:12px}.bell,.ava{width:38px;height:38px}.brand{gap:8px}}
+
+/* ---------- Coin → Star রিওয়ার্ড কার্ড + প্রগ্রেস বার ---------- */
+.cs{margin-top:14px;background:linear-gradient(150deg,rgba(60,47,18,.9),rgba(24,19,10,.95));border:1px solid rgba(229,193,93,.4)}
+.cs h4{margin:0 0 12px;font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;color:var(--amb)}
+.cs .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.cs .two>div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.cs .two small{color:var(--mut);display:block;font-weight:600}.cs .two b{font-size:30px;font-weight:800;line-height:1.15}
+.cs .two .st b{color:var(--amb)}
+.pbar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;position:relative}
+.pbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#b8862b,#e6b539,#f6e3a1);box-shadow:0 0 12px rgba(230,181,57,.55);transition:width .9s cubic-bezier(.2,.9,.3,1)}
+.cs .need{margin-top:10px;font-weight:700;font-size:14.5px;line-height:1.45}
+.cs .need em{font-style:normal;color:var(--amb)}
+.cs .cnote{margin-top:6px;color:var(--mut);font-size:12.5px}
+.dcard.rw .dhead{font-size:20px}.dcard.rw .dsub{color:var(--mut);font-size:13px;margin-top:6px;display:block}
 
 /* ---------- নতুন ফাইল নোটিফিকেশন: স্লাইড-ইন + গ্লো ---------- */
 #drop{position:fixed;left:0;right:0;top:0;z-index:95;pointer-events:none;display:flex;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0}
@@ -563,24 +574,6 @@ const ago2 = ts => { const s = Date.now() / 1000 - ts; return s < 3600 ? Math.ma
 const fsize = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
 const S = { me: null, cfg: null, tab: "home", ftab: "market", ftype: "", q: "", opened: new Set(), rate: 0 };
 
-/* ---------- কার্ডের আলো: সবসময় একই সময়-রেখায়, রিপ্লেস/রিসেট দেখাবে না ---------- */
-const APP_START = Date.now();
-function phaseDelay(ms) { return "-" + (((Date.now() - APP_START) % ms) / 1000) + "s"; }
-function syncCardGlow(root) {
-  (root.matches && root.matches(".card") ? [root] : []).concat([...(root.querySelectorAll ? root.querySelectorAll(".card") : [])])
-    .forEach(c => c.style.setProperty("--delay", phaseDelay(2600)));
-}
-new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) syncCardGlow(n); })
-  .observe(document.body, { childList: true, subtree: true });
-
-/* ---------- স্পিডে স্ক্রল করার সময় ভারী অ্যানিমেশন সাময়িক বন্ধ, যাতে লে-আউট না ভাঙে ---------- */
-let scrollT;
-window.addEventListener("scroll", () => {
-  document.body.classList.add("scrolling");
-  clearTimeout(scrollT);
-  scrollT = setTimeout(() => document.body.classList.remove("scrolling"), 160);
-}, { passive: true });
-
 async function api(path, body, method) {
   const o = { method: method || (body ? "POST" : "GET"), headers: { "X-Init-Data": INIT } };
   if (A9X) o.headers["X-A9X-User"] = A9X;
@@ -603,6 +596,7 @@ const L = {
     market: "Marketplace", library: "Library", all: "All", saved: "Saved", requests: "Requests", allfiles: "All files", yourlib: "Your library", libempty: "Your library is empty", nofiles: "No files found", send: "Send to chat", free: "Free", save: "Save", rate: "Rate", report: "Report",
     tasksT: "Tasks", earned: "Earned from tasks", joinearn: "Join & earn", mych: "My channels", addch: "Add channel", noch: "No channel added yet", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "spots left", ad: "Watch an ad", left: "left today",
     walletT: "Wallet", avail: "Available credits", topup: "Top up credits", paywith: "pay with Stars", refer: "Refer & grow", reftop: "Top referrers", promoT: "Redeem promo code", redeem: "Redeem", txs: "Transactions", notx: "No transactions", exchange: "Exchange", withdraw: "Withdraw", usese: "Use slots", sharel: "Share link",
+    csT: "Coin → Star reward", csCoin: "Total Coins", csStar: "Total Stars", csNeed: "{have} / {unit} Coins — just {need} more Coins to get {reward} Stars", csNote: "Every {unit} Coins you collect from sales automatically adds {reward} Stars to your wallet.", csEarned: "🎉 You Earned {n} Stars!", csGot: "Added to your wallet automatically",
     menu: "Menu", profileT: "Profile", bal: "Balance", ce: "Credits earned", refs: "Referrals", tdone: "Tasks done", haveP: "Have a promo code?", tapP: "Tap to redeem it in your wallet",
     m_inv: "Invite friends", m_invs: "Earn credits for every invite", m_ch: "My channels", m_chs: "Get free members for your channel", m_bd: "My badges", m_bds: "Show, hide and see how to earn badges", m_lb: "Leaderboard", m_lbs: "Top referrers and top sellers",
     m_pur: "Purchases", m_purs: "Files you've downloaded", m_req: "File requests", m_reqs: "Ask for a file, vote for others", m_lang: "Language", m_rem: "Daily reminder", m_how: "How it works", m_hows: "Credits, Stars, demos and staying safe", m_sup: "Support", myup: "My uploads", noup: "Nothing published yet", myf_edit: "Edit", myf_tut: "Tutorial", myf_demo: "Add demo", myf_demoedit: "Edit demo", myf_del: "Delete",
@@ -615,6 +609,7 @@ const L = {
     market: "মার্কেটপ্লেস", library: "লাইব্রেরি", all: "সব", saved: "Saved", requests: "রিকোয়েস্ট", allfiles: "সব ফাইল", yourlib: "আপনার লাইব্রেরি", libempty: "লাইব্রেরি খালি", nofiles: "কোনো ফাইল পাওয়া যায়নি", send: "চ্যাটে পাঠান", free: "ফ্রি", save: "Save", rate: "Rate", report: "Report",
     tasksT: "টাস্ক", earned: "টাস্ক থেকে আয়", joinearn: "জয়েন করুন, আয় করুন", mych: "আমার চ্যানেল", addch: "চ্যানেল যোগ করুন", noch: "এখনো কোনো চ্যানেল নেই", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "স্পট বাকি", ad: "বিজ্ঞাপন দেখুন", left: "আজ বাকি",
     walletT: "ওয়ালেট", avail: "বর্তমান ক্রেডিট", topup: "ক্রেডিট টপ-আপ", paywith: "Stars দিয়ে", refer: "রেফার করুন", reftop: "সেরা রেফারার", promoT: "প্রোমো কোড", redeem: "Redeem", txs: "লেনদেন", notx: "কোনো লেনদেন নেই", exchange: "Exchange", withdraw: "Withdraw", usese: "Slots ব্যবহার", sharel: "লিংক শেয়ার",
+    csT: "Coin → Star রিওয়ার্ড", csCoin: "মোট Coin", csStar: "মোট Star", csNeed: "{have} / {unit} Coin - আর {need} Coin হলেই {reward} Star পাবেন", csNote: "বিক্রি করে প্রতি {unit} Coin জমলেই অটোমেটিক {reward} Star আপনার Wallet এ যোগ হবে।", csEarned: "🎉 You Earned {n} Stars!", csGot: "অটোমেটিক Wallet এ যোগ হয়েছে",
     menu: "মেনু", profileT: "প্রোফাইল", bal: "ব্যালেন্স", ce: "মোট আয়", refs: "রেফারেল", tdone: "টাস্ক শেষ", haveP: "প্রোমো কোড আছে?", tapP: "ওয়ালেটে গিয়ে redeem করুন",
     m_inv: "বন্ধুদের ইনভাইট", m_invs: "প্রতি ইনভাইটে ক্রেডিট পান", m_ch: "আমার চ্যানেল", m_chs: "নিজের চ্যানেলে ফ্রি মেম্বার পান", m_bd: "আমার ব্যাজ", m_bds: "ব্যাজ দেখুন, লুকান, কীভাবে পাবেন", m_lb: "লিডারবোর্ড", m_lbs: "সেরা রেফারার ও সেলার",
     m_pur: "কেনা ফাইল", m_purs: "যেসব ফাইল নিয়েছেন", m_req: "ফাইল রিকোয়েস্ট", m_reqs: "ফাইল চান, অন্যের রিকোয়েস্টে ভোট দিন", m_lang: "ভাষা", m_rem: "Daily reminder", m_how: "কীভাবে কাজ করে", m_hows: "ক্রেডিট, Stars ও নিরাপদ থাকা", m_sup: "সাপোর্ট", myup: "আমার আপলোড", noup: "এখনো কিছু পাবলিশ হয়নি", myf_edit: "এডিট", myf_tut: "টিউটোরিয়াল", myf_demo: "ডেমো যোগ করুন", myf_demoedit: "ডেমো এডিট", myf_del: "ডিলিট",
@@ -747,9 +742,17 @@ async function pWallet() {
   const sellerBlock = u.can_publish ? `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><small style="color:var(--mut)">Stars balance · fee ${c.fee}%</small><div class="row" style="margin:4px 0 12px"><span style="color:var(--amb)">${ic("starO", 34, true)}</span><b style="font-size:42px">${fmt(u.stars)}</b></div><small style="color:var(--mut)">About ${fmt(u.stars_bdt)} ৳</small>
     <div class="duo" style="margin-top:12px"><button class="btn glass" data-a="exchange">${t("exchange")}</button><button class="btn main" data-a="withdraw">${ic("up", 18)} ${t("withdraw")}</button></div></div>` : "";
   const tx = r.txs.map(x => { const p = x.amount > 0; return `<div class="tx"><div class="m ${p ? "p" : "n"}">${p ? "+" : "−"}</div><div class="t"><b>${esc(x.note || x.type)}</b><small>${ago2(x.created_at)}</small></div><div class="a ${p ? "p" : "n"}">${p ? "+" : ""}${fmt(x.amount)}${x.unit === "stars" ? " ★" : ""}</div></div>`; }).join("");
+  const showCS = u.can_publish || u.coin_pool > 0 || u.stars_earned > 0;
+  const need = u.coin_unit - u.coin_pool, pct = Math.min(100, Math.round(u.coin_pool * 100 / u.coin_unit));
+  const csBlock = showCS ? `<div class="card cs"><h4>${ic("starO", 20, true)} ${t("csT")}</h4>
+    <div class="two"><div><small>${t("csCoin")}</small><b>${fmt(u.credits)}</b></div><div class="st"><small>${t("csStar")}</small><b>${fmt(u.stars)}</b></div></div>
+    <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${u.coin_unit}" aria-valuenow="${u.coin_pool}"><i style="width:${pct}%"></i></div>
+    <div class="need">${t("csNeed", { have: fmt(u.coin_pool), unit: fmt(u.coin_unit), need: `<em>${fmt(need)}</em>`, reward: fmt(u.coin_reward) })}</div>
+    <div class="cnote">${t("csNote", { unit: fmt(u.coin_unit), reward: fmt(u.coin_reward) })}</div></div>` : "";
   return `<h1 class="page-title">${t("walletT")}</h1>
   <div class="card bal${hb("balance")}">${bn("balance")}<small style="opacity:.8">${t("avail")}</small><div class="big-n">${fmt(u.credits)}</div>
     <div class="badges"><span class="badge" style="background:rgba(251,191,36,.18);color:var(--amb)">★ ${fmt(r.stars_paid)} Stars paid</span>${u.can_publish ? `<span class="badge">Sales: ${fmt(u.sales_cr)} cr</span><span class="badge">Stars earned: ${fmt(u.stars_earned)}</span>` : ""}</div>${sellerBlock}</div>
+  ${csBlock}
   <h3 class="sec">${t("topup")} <small style="color:var(--mut);font-weight:500">${t("paywith")}</small></h3>
   <div class="duo">${c.packages.map((p, i) => `<button class="card pk" data-a="topup" data-i="${i}"><b>${p.credits}</b><small>credits</small>${p.bonus ? `<span class="bn">+${p.bonus} bonus</span>` : "<span>&nbsp;</span>"}<span class="st">★ ${fmt(p.stars)}</span></button>`).join("")}</div>
   <h3 class="sec">${t("refer")}</h3>
@@ -797,6 +800,33 @@ async function pProfile() {
       ${f.status === "active" ? `<button class="mact danger" data-a="delup" data-id="${f.id}">${ic("trash", 15)} ${t("myf_del")}</button>` : ""}
     </div></div>`).join("")}</div>` : emptyBox(t("noup"))}` : ""}`;
 }
+
+/* ---------- বর্ডার অ্যানিমেশন: সব বক্স এক ঘড়িতে চলে, রি-রেন্ডারে রিস্টার্ট হয় না;
+   স্ক্রিনের বাইরের কার্ড থামানো থাকে (স্ক্রল হালকা), স্ক্রিনে ঢোকার আগেই আবার চালু হয়ে একই ফেজে মিলে যায় ---------- */
+(function () {
+  if (!document.getAnimations || !window.MutationObserver) return;
+  const NAMES = { borderCycle: 1, glowCycle: 1, dotc: 1, hue: 1 };
+  const sync = () => document.getAnimations().forEach(a => { if (NAMES[a.animationName] && a.startTime !== 0) a.startTime = 0; });
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => {
+    let changed = false;
+    es.forEach(e => {
+      const off = !e.isIntersecting;
+      if (e.target.classList.contains("ofs") !== off) { e.target.classList.toggle("ofs", off); changed = true; }
+    });
+    if (changed) sync();
+  }, { rootMargin: "400px 0px" }) : null;
+  const watch = n => {
+    if (!io || n.nodeType !== 1) return;
+    if (n.classList.contains("card")) io.observe(n);
+    n.querySelectorAll(".card").forEach(c => io.observe(c));
+  };
+  new MutationObserver(muts => {
+    let added = false;
+    for (const m of muts) m.addedNodes.forEach(n => { added = true; watch(n); });
+    if (added) sync();
+  }).observe(document.body, { childList: true, subtree: true });
+  watch(document.body); sync();
+})();
 
 /* ---------- রেন্ডার ---------- */
 const PAGES = { home: pHome, files: pFiles, tasks: pTasks, wallet: pWallet, profile: pProfile };
@@ -990,7 +1020,7 @@ document.addEventListener("keydown", e => {
 
 
 /* ---------- নতুন ফাইল নোটিফিকেশন (পপআপ + সাউন্ড + ভাইব্রেশন + পোলিং) ---------- */
-const NS = { last: 0, timer: null, ctx: null, hide: null };
+const NS = { last: 0, rlast: 0, timer: null, ctx: null, hide: null };
 const unlockAudio = () => { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { NS.ctx = NS.ctx || new AC(); if (NS.ctx.state === "suspended") NS.ctx.resume(); } } catch (e) {} };
 document.addEventListener("pointerdown", unlockAudio, { once: true });
 function dropSound() {
@@ -1036,17 +1066,30 @@ async function openFile(id, quiet) {
     S.openFid = id;
   } catch (e) { if (!quiet) toast(e.message, "err"); }
 }
+function showReward(text) {
+  const el = $("#drop"); clearTimeout(NS.hide);
+  const n = (/(\d+)/.exec(text) || [])[1] || "";
+  el.innerHTML = `<div class="dcard rw" role="alert"><i class="dbar"></i>
+    <div class="dtop"><span class="dhead">${esc(text)}</span><button class="dx" data-a="dropx" aria-label="Close">×</button></div>
+    <div class="drow"><div class="ficon dthumb" style="color:var(--amb)">${ic("starO", 30, true)}</div>
+      <div class="dmeta"><b style="font-size:22px">+${esc(n)} ★</b><span class="dsub">${t("csGot")}</span></div></div></div>`;
+  const card = el.firstElementChild;
+  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add("in")));
+  dropSound(); dropVibrate();
+  NS.hide = setTimeout(hideDrop, 8000);
+}
 async function pollDrops() {
-  if (document.hidden || !S.me || !S.me.notif_on) return;
+  if (document.hidden || !S.me) return;
   try {
-    const r = await api(`/notify/poll?after=${NS.last}`);
-    NS.last = Math.max(NS.last, r.last || 0);
+    const r = await api(`/notify/poll?after=${NS.last}&rafter=${NS.rlast}`);
+    NS.last = Math.max(NS.last, r.last || 0); NS.rlast = Math.max(NS.rlast, r.rlast || 0);
     if (r.unread !== S.me.unread) { S.me.unread = r.unread; header(); }
-    if (r.items.length) showDrop(r.items[0], r.total - 1);
+    if (r.rewards && r.rewards.length) { showReward(r.rewards[0].text); if (S.tab === "wallet" || S.tab === "profile") refresh(); }
+    else if (S.me.notif_on && r.items.length) showDrop(r.items[0], r.total - 1);
   } catch (e) {}
 }
 function startDropPolling() {
-  NS.last = S.me.notif_last || 0;
+  NS.last = S.me.notif_last || 0; NS.rlast = S.me.reward_last || 0;
   clearInterval(NS.timer); NS.timer = setInterval(pollDrops, 25000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pollDrops(); });
 }
