@@ -118,6 +118,36 @@ h3.sec a,h3.sec button{font-size:14px;color:var(--mut);font-weight:500}
 .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .stat3 div{text-align:center;padding:12px 4px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
 .stat3 b{display:block;font-size:24px}.stat3 small{color:var(--mut)}
+.bdg-top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:20px 10px}
+.bdg-top .bdg-ic{margin:0 auto}
+.bdg-top-sub{color:var(--mut);font-size:13px}
+.bdg-top-actions{display:flex;gap:10px;margin-top:4px}
+.bdg-top-actions button{padding:9px 18px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--mut);font-weight:700;font-size:13.5px}
+.bdg-top-actions button.on{background:rgba(229,193,93,.16);border-color:rgba(229,193,93,.5);color:var(--amb)}
+.bdg-sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 10px}
+.bdg-sec-head small{color:var(--mut);font-size:12px}
+.bdg-row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.bdg-row+.bdg-row{border-top:1px solid var(--line)}
+.bdg-row b{display:block;font-size:15px}
+.bdg-row .bdg-status{font-size:12px;font-weight:700}
+.bdg-row .bdg-status.on{color:var(--amb)}
+.bdg-row .bdg-status.off{color:var(--mut)}
+.bdg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
+.bdg-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:14px 6px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.bdg-card b{font-size:12.5px;line-height:1.2}
+.bdg-card small{color:var(--mut);font-size:10.5px;line-height:1.25}
+.bdg-ic{position:relative;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.bdg-shield{border-radius:16px 16px 16px 4px/16px 16px 16px 4px;clip-path:polygon(50% 0%,100% 20%,100% 65%,50% 100%,0% 65%,0% 20%)}
+.bdg-t-bronze{background:linear-gradient(135deg,#e3a869,#9a5a24)}
+.bdg-t-silver{background:linear-gradient(135deg,#eef1f4,#9aa3ac)}
+.bdg-t-gold{background:linear-gradient(135deg,#f6e3a1,#c99a35)}
+.bdg-t-diamond{background:linear-gradient(135deg,#b7e7ff,#6a8fe0)}
+.bdg-t-org{background:linear-gradient(135deg,#ffb36b,#e05b2e)}
+.bdg-t-blue{background:linear-gradient(135deg,#8fd0ff,#3b7fd1)}
+.bdg-t-locked{background:rgba(255,255,255,.08);color:rgba(255,255,255,.35)}
+.bdg-lock{position:absolute;top:-4px;right:-4px;width:19px;height:19px;border-radius:50%;background:#2a261b;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut)}
+.mini-badges{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.mini-badges .bdg-ic{box-shadow:0 0 0 2px #1c1913}
 .lb{display:flex;align-items:center;gap:12px;padding:10px 0}.lb+.lb{border-top:1px solid var(--line)}
 .rank{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#221e17;background:#e6dfcf;flex:none}
 .rank.r1{background:var(--amb)}.lb b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb em{font-style:normal;font-weight:800;font-size:18px}
@@ -676,7 +706,7 @@ const L = {
     paystars: "Pay with Stars", paysub: "Top up credits · Buy files · Instant", open: "Open", sellfiles: "Sell your files", sellsub: "Seller access for {n} Stars", publish: "Publish a file", publishsub: "Upload and set your prices",
     sellstars: "Sell your Stars", earn: "Earn credits", earnsub: "Finish simple tasks", invite: "Invite friends", invitesub: "Get credits per invite", dailyok: "Daily bonus ready", dailydone: "Bonus claimed today", dailysub: "Claim today and keep your streak", claim: "Claim +{n}", streak: "-day streak", cats: "Categories", seeall: "See all", trending: "Trending",
     market: "Marketplace", library: "Library", all: "All", saved: "Saved", requests: "Requests", allfiles: "All files", yourlib: "Your library", libempty: "Your library is empty", nofiles: "No files found", send: "Send to chat", free: "Free", save: "Save", rate: "Rate", report: "Report",
-    tasksT: "Tasks", earned: "Earned from tasks", joinearn: "Join & earn", mych: "My channels", addch: "Add channel", noch: "No channel added yet", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "spots left", ad: "Watch an ad", left: "left today",
+    tasksT: "Tasks", earned: "Earned from tasks", joinearn: "Join & earn", mych: "My channels", addch: "Add channel", noch: "No channel added yet", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "spots left", ad: "Watch an ad", left: "left",
     walletT: "Wallet", avail: "Available credits", topup: "Top up credits", paywith: "pay with Stars", refer: "Refer & grow", reftop: "Top referrers", promoT: "Redeem promo code", redeem: "Redeem", txs: "Transactions", notx: "No transactions", exchange: "Exchange", withdraw: "Withdraw", usese: "Use slots", sharel: "Share link",
     csT: "Coin → Star reward", csCoin: "Total Coins", csStar: "Total Stars", csNeed: "{have} / {unit} Coins — just {need} more Coins to get {reward} Stars", csNote: "Every {unit} Coins you collect from sales automatically adds {reward} Stars to your wallet.", csEarned: "🎉 You Earned {n} Stars!", csGot: "Added to your wallet automatically",
     menu: "Menu", profileT: "Profile", bal: "Balance", ce: "Credits earned", refs: "Referrals", tdone: "Tasks done", haveP: "Have a promo code?", tapP: "Tap to redeem it in your wallet",
@@ -692,7 +722,7 @@ const L = {
     paystars: "Stars দিয়ে পেমেন্ট", paysub: "ক্রেডিট টপ-আপ · ফাইল কিনুন · তাৎক্ষণিক", open: "খুলুন", sellfiles: "ফাইল বিক্রি করুন", sellsub: "Seller হতে {n} Stars", publish: "ফাইল পাবলিশ করুন", publishsub: "আপলোড করে দাম ঠিক করুন",
     sellstars: "আপনার Stars বিক্রি করুন", earn: "ক্রেডিট আয়", earnsub: "সহজ টাস্ক করুন", invite: "বন্ধুদের ইনভাইট", invitesub: "প্রতি ইনভাইটে ক্রেডিট", dailyok: "Daily bonus নেওয়ার সময়", dailydone: "আজকের bonus নেওয়া হয়েছে", dailysub: "আজই নিন, streak ধরে রাখুন", claim: "Claim +{n}", streak: " দিনের streak", cats: "ক্যাটাগরি", seeall: "সব দেখুন", trending: "ট্রেন্ডিং",
     market: "মার্কেটপ্লেস", library: "লাইব্রেরি", all: "সব", saved: "Saved", requests: "রিকোয়েস্ট", allfiles: "সব ফাইল", yourlib: "আপনার লাইব্রেরি", libempty: "লাইব্রেরি খালি", nofiles: "কোনো ফাইল পাওয়া যায়নি", send: "চ্যাটে পাঠান", free: "ফ্রি", save: "Save", rate: "Rate", report: "Report",
-    tasksT: "টাস্ক", earned: "টাস্ক থেকে আয়", joinearn: "জয়েন করুন, আয় করুন", mych: "আমার চ্যানেল", addch: "চ্যানেল যোগ করুন", noch: "এখনো কোনো চ্যানেল নেই", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "স্পট বাকি", ad: "বিজ্ঞাপন দেখুন", left: "আজ বাকি",
+    tasksT: "টাস্ক", earned: "টাস্ক থেকে আয়", joinearn: "জয়েন করুন, আয় করুন", mych: "আমার চ্যানেল", addch: "চ্যানেল যোগ করুন", noch: "এখনো কোনো চ্যানেল নেই", join: "Join", verify: "Verify", done: "Done", public: "Public", private: "Private", spots: "স্পট বাকি", ad: "বিজ্ঞাপন দেখুন", left: "বাকি",
     walletT: "ওয়ালেট", avail: "বর্তমান ক্রেডিট", topup: "ক্রেডিট টপ-আপ", paywith: "Stars দিয়ে", refer: "রেফার করুন", reftop: "সেরা রেফারার", promoT: "প্রোমো কোড", redeem: "Redeem", txs: "লেনদেন", notx: "কোনো লেনদেন নেই", exchange: "Exchange", withdraw: "Withdraw", usese: "Slots ব্যবহার", sharel: "লিংক শেয়ার",
     csT: "Coin → Star রিওয়ার্ড", csCoin: "মোট Coin", csStar: "মোট Star", csNeed: "{have} / {unit} Coin - আর {need} Coin হলেই {reward} Star পাবেন", csNote: "বিক্রি করে প্রতি {unit} Coin জমলেই অটোমেটিক {reward} Star আপনার Wallet এ যোগ হবে।", csEarned: "🎉 You Earned {n} Stars!", csGot: "অটোমেটিক Wallet এ যোগ হয়েছে",
     menu: "মেনু", profileT: "প্রোফাইল", bal: "ব্যালেন্স", ce: "মোট আয়", refs: "রেফারেল", tdone: "টাস্ক শেষ", haveP: "প্রোমো কোড আছে?", tapP: "ওয়ালেটে গিয়ে redeem করুন",
@@ -725,9 +755,33 @@ const P = {
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.500.500l2-2a5 5 0 0 0-7-7l-1.500 1.500"/><path d="M14 11a5 5 0 0 0-7.500-.500l-2 2a5 5 0 0 0 7 7l1.500-1.500"/>',
   trash: '<path d="M4 7h16"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M9 7V4h6v3"/>',
-  crown: '<path d="M4 18h16l1.4-10.2-5.4 3.8-3-6.6-3 6.6-5.4-3.8z"/><path d="M4 18v2.5h16V18"/>'
+  crown: '<path d="M4 18h16l1.4-10.2-5.4 3.8-3-6.6-3 6.6-5.4-3.8z"/><path d="M4 18v2.5h16V18"/>',
+  starSolid: '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/>',
+  bolt: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  shop: '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9 20v-5h6v5"/>'
 };
 const ic = (n, sz = 22, fill) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- ব্যাজ ক্যাটালগ ---------- */
+const BADGE_CFG = {
+  bronze_ref:   { name: "Bronze Referrer",  how: "Invite 5 friends",                                     icon: "starSolid", frame: "circle", tier: "bronze" },
+  silver_ref:   { name: "Silver Referrer",  how: "Invite 25 friends",                                    icon: "starSolid", frame: "circle", tier: "silver" },
+  gold_ref:     { name: "Gold Referrer",    how: "Invite 100 friends",                                   icon: "starSolid", frame: "circle", tier: "gold" },
+  diamond_ref:  { name: "Diamond Referrer", how: "Invite 250 friends",                                   icon: "starSolid", frame: "circle", tier: "diamond" },
+  seller:       { name: "সেলার",            how: "সেলার হোন",                                            icon: "shop",      frame: "shield", tier: "bronze" },
+  pro_seller:   { name: "Pro Seller",       how: "Get 50 downloads on your files",                       icon: "shield",    frame: "shield", tier: "silver" },
+  elite_seller: { name: "Elite Seller",     how: "Get 250 downloads on your files",                      icon: "shield",    frame: "shield", tier: "gold" },
+  streak_fire:  { name: "Streak Fire",      how: "Claim the daily reward 7 days in a row",               icon: "flame",     frame: "circle", tier: "org" },
+  streak_legend:{ name: "Streak Legend",    how: "Claim the daily reward 30 days in a row",              icon: "flame",     frame: "shield", tier: "org" },
+  premium_vip:  { name: "প্রিমিয়াম VIP",     how: "Get VIP from the Wallet",                              icon: "crown",     frame: "circle", tier: "gold" },
+  champion:     { name: "চ্যাম্পিয়ন",        how: "Be one of the top 3 referrers of all time (10+ referrals)", icon: "trophy", frame: "shield", tier: "gold" },
+  power_user:   { name: "পাওয়ার ইউজার",      how: "Download 30 files",                                    icon: "bolt",      frame: "circle", tier: "blue" },
+  legend:       { name: "লেজেন্ড",           how: "Be a member for 180 days",                             icon: "shield",    frame: "shield", tier: "diamond" }
+};
+const bdgTile = (id, earned, sz = 54) => {
+  const cfg = BADGE_CFG[id] || {};
+  return `<div class="bdg-ic bdg-${cfg.frame || "circle"} bdg-t-${earned ? (cfg.tier || "bronze") : "locked"}" style="width:${sz}px;height:${sz}px">${ic(cfg.icon || "starSolid", Math.round(sz * .46), true)}${earned ? "" : `<span class="bdg-lock">${ic("lock", 11, true)}</span>`}</div>`;
+};
 const LOGO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/><circle cx="12" cy="8" r="1.600" fill="#e6b539" stroke="none"/><path d="M10.500 10.500L9.500 14M13.500 10.500L14.500 14M9.500 14h5" stroke-opacity=".7"/></svg>';
 const TYPEIC = { APK: "box", ZIP: "files", SCRIPT: "code", PDF: "info" };
 
@@ -888,7 +942,8 @@ async function pProfile() {
   const pic = `<div class="pic-wrap${u.is_vip ? " vip" : ""}">${arcs}${picInner}</div>`;
   const stat = (bg, icn, n, l) => `<div class="card st"><span class="ic" style="background:${bg}">${ic(icn, 28)}</span><b>${fmt(n)}</b><small>${l}</small></div>`;
   const mi = (bg, icn, a, ti, su, extra = "") => `<button class="card mi" data-a="${a}" ${extra}><span class="ic" style="background:${bg}">${ic(icn, 24)}</span><div><b>${ti}</b><small>${su}</small></div>${ic("chev", 20)}</button>`;
-  return `<div class="card me${hb("profile")}">${bn("profile")}${pic}<h2>${esc(u.name)}${u.is_vip ? `<span class="vip-badge">${ic("crown", 12, true)} VIP</span>` : ""}</h2><p style="color:var(--mut)">@${esc(u.username || "—")} · ID ${u.id}</p><div class="role">${u.role === "member" ? "MEMBER" : u.role.toUpperCase()}</div>
+  const miniBadges = (u.shown_badges || []).length ? `<span class="mini-badges">${u.shown_badges.map(id => bdgTile(id, true, 20)).join("")}</span>` : "";
+  return `<div class="card me${hb("profile")}">${bn("profile")}${pic}<h2>${esc(u.name)}${u.is_vip ? `<span class="vip-badge">${ic("crown", 12, true)} VIP</span>` : ""}${miniBadges}</h2><p style="color:var(--mut)">@${esc(u.username || "—")} · ID ${u.id}</p><div class="role">${u.role === "member" ? "MEMBER" : u.role.toUpperCase()}</div>
     <div class="row sp"><b style="font-size:17px">Level ${u.level} · ${u.title}</b><span style="color:var(--mut)">${u.xp} / ${u.xp_need} XP</span></div><div class="xp"><i style="width:${Math.max(pc, 2)}%"></i></div></div>
   <div class="stats" style="margin-top:14px">${stat("linear-gradient(135deg,#e6b539,#e3ab1d)", "wallet", u.credits, t("bal"))}${stat("linear-gradient(135deg,#e5c476,#e2be69)", "trophy", u.credits_earned, t("ce"))}${stat("linear-gradient(135deg,#329765,#ad851f)", "users", u.referrals, t("refs"))}${stat("linear-gradient(135deg,#cc6878,#cc6778)", "tasks", u.tasks_done, t("tdone"))}</div>
   <button class="card promo" style="margin-top:14px" data-a="go" data-t="wallet"><span style="color:var(--org)">${ic("gift", 38)}</span><div style="flex:1"><b style="font-size:19px">${t("haveP")}</b><br><small style="color:var(--mut)">${t("tapP")}</small></div><span style="color:var(--org)">${ic("chev", 26)}</span></button>
@@ -1020,7 +1075,29 @@ function sMoney(kind) {
 }
 async function sList(kind) {
   if (kind === "leaders") { const r = await api("/leaderboard"); const blk = (ti, a) => `<h3 style="margin:12px 0 4px;font-size:18px">${ti}</h3>` + (a.length ? a.map((x, i) => `<div class="lb"><span class="rank ${i ? "" : "r1"}">${i + 1}</span><b>${esc(x.name)}</b><em>${x.n}</em></div>`).join("") : `<p class="fine">No data yet.</p>`); openSheet(`<h3>${t("m_lb")}</h3>${blk("Top referrers", r.referrers)}${blk("Top sellers (sales)", r.sellers)}`); }
-  if (kind === "badges") { const r = await api("/badges"); openSheet(`<h3>${t("m_bd")}</h3><p class="lead">${t("m_bds")}</p>` + r.badges.map(b => `<div class="lb"><span class="rank" style="${b.earned ? "background:var(--mint)" : "opacity:.4"}">${b.earned ? "✓" : "🔒"}</span><div style="flex:1"><b style="display:block">${b.name}</b><small style="color:var(--mut)">${b.how}</small></div>${b.earned ? `<button class="jbtn" data-a="bhide" data-id="${b.id}">${b.hidden ? "Show" : "Hide"}</button>` : ""}</div>`).join("")); }
+  if (kind === "badges") {
+    const r = await api("/badges");
+    const earned = r.badges.filter(b => b.earned), locked = r.badges.filter(b => !b.earned);
+    const shown = earned.filter(b => b.shown);
+    const topIcon = shown[0] ? bdgTile(shown[0].id, true, 64) : `<div class="bdg-ic bdg-circle bdg-t-locked" style="width:64px;height:64px">${ic("starSolid", 30, true)}</div>`;
+    const topHtml = `<div class="bdg-top">${topIcon}
+      <div><b>আমার ব্যাজ</b></div>
+      <p class="bdg-top-sub" style="margin:0">নামের পাশে সর্বোচ্চ ৩টি ব্যাজ দেখাতে পারবেন। অন্যরা শুধু আপনার বাছাই করাগুলো দেখবে।</p>
+      <small style="color:var(--mut)">৩টির মধ্যে ${shown.length}টি দেখানো হচ্ছে · ${r.mode === "auto" ? "অটো" : "ম্যানুয়াল"}</small>
+      <div class="bdg-top-actions">
+        <button data-a="bauto" class="${r.mode === "auto" ? "on" : ""}">অটো</button>
+        <button data-a="bhideall">সব লুকান</button>
+      </div></div>`;
+    const earnedHtml = `<div class="bdg-sec-head"><h3 style="margin:0">আপনার ব্যাজ</h3><small>ট্যাপ করে দেখান / লুকান</small></div>
+      ${earned.length ? earned.map(b => `<button class="bdg-row" data-a="bhide" data-id="${b.id}" style="width:100%;text-align:left;background:none;border:0">
+          ${bdgTile(b.id, true, 48)}
+          <div style="flex:1"><b>${BADGE_CFG[b.id].name}</b></div>
+          <span class="bdg-status ${b.shown ? "on" : "off"}">${b.shown ? "দেখানো হচ্ছে" : "লুকানো"}</span>
+        </button>`).join("") : `<p class="lead" style="color:var(--mut)">এখনো কোনো ব্যাজ পাননি।</p>`}`;
+    const lockedHtml = `<h3 class="sec">আরও ব্যাজ পাবেন যেভাবে</h3><div class="bdg-grid">
+      ${locked.map(b => `<div class="bdg-card">${bdgTile(b.id, false, 50)}<b>${BADGE_CFG[b.id].name}</b><small>${BADGE_CFG[b.id].how}</small></div>`).join("")}</div>`;
+    openSheet(topHtml + earnedHtml + lockedHtml);
+  }
   if (kind === "bell") {
     const r = await api("/notifications"); S.me.unread = 0; header();
     const price = x => x.free ? "FREE" : [x.price_cr ? fmt(x.price_cr) + " cr" : "", x.price_stars ? "★ " + fmt(x.price_stars) : ""].filter(Boolean).join(" · ");
@@ -1119,11 +1196,13 @@ const A = {
   joinopen: d => { S.opened.add(+d.id); tg ? tg.openTelegramLink(d.l) : window.open(d.l); render(); },
   verify: d => guard(async () => { const r = await api("/tasks/join", { channel_id: +d.id }); toast(`+${r.reward} credits ✓`, "ok"); S.opened.delete(+d.id); refresh(); }),
   tfilter: (d, el) => { el.parentNode.querySelectorAll(".fchip").forEach(b => b.classList.toggle("on", b === el)); document.querySelectorAll("#chlist .chan").forEach(x => x.style.display = !d.v || x.dataset.k === d.v ? "" : "none"); },
-  ad: () => guard(async () => { const r = await api("/ad/start", {}); tg ? tg.openLink(r.url) : window.open(r.url); toast(`Stay on the ad for ${r.wait}s…`); setTimeout(() => guard(async () => { await api("/ad/claim", {}); toast(`+${S.cfg.ad_reward} credits ✓`, "ok"); refresh(); }), (r.wait + 1) * 1000); }),
+  ad: () => guard(async () => { const r = await api("/ad/start", {}); tg ? tg.openLink(r.url) : window.open(r.url); toast(r.resume ? "Open Telegram to finish verifying…" : "Finish the ad, then come back to Telegram to verify…"); adWatch(); }),
   doaddch: () => guard(async () => { await api("/channels/add", { username: $("#cu").value, slots: +$("#cs").value }); closeSheet(); toast("Submitted for review ✓", "ok"); refresh(); }),
   reqnew: () => guard(async () => { await api("/requests/new", { text: $("#rq").value }); toast("Request posted", "ok"); loadFiles(); }),
   vote: d => guard(async () => { await api(`/requests/${d.id}/vote`, {}); loadFiles(); }),
   bhide: d => guard(async () => { await api("/badges/toggle", { id: d.id }); sList("badges"); }),
+  bauto: () => guard(async () => { await api("/badges/mode", { action: "auto" }); sList("badges"); }),
+  bhideall: () => guard(async () => { await api("/badges/mode", { action: "hideall" }); sList("badges"); }),
 };
 document.addEventListener("click", e => {
   if (e.target.id === "sbg") return closeSheet();
@@ -1227,6 +1306,18 @@ A.ntog = d => guard(async () => { const v = !S.me["n_" + d.k]; await api("/notif
 A.ntest = () => { closeSheet(); setTimeout(() => showDrop({ file_id: 0, headline: "🔥 NEW FILE DROPPED!", title: "Sample Premium File", ftype: "ZIP", size: 3072, price_cr: 500, price_stars: 300, free: false }, 0), 300); };
 A.dropx = () => hideDrop();
 A.dropview = d => { hideDrop(); if (+d.id) { closeSheet(); openFile(+d.id); } };
+
+/* ---------- বিজ্ঞাপন: ভেরিফাই বটে হয়; অ্যাপে ফিরে এলে রিওয়ার্ড দেখাই ---------- */
+let adTimer = null;
+function adWatch() {
+  clearTimeout(adTimer); const t0 = Date.now();
+  const tick = async () => {
+    if (Date.now() - t0 > 30 * 60 * 1000) return;
+    try { const r = await api("/ad/check", {}); if (r.status === "completed") { toast(`+${S.cfg.ad_reward} credits ✓`, "ok"); refresh(); return; } if (r.status !== "pending") return; } catch (e) {}
+    adTimer = setTimeout(tick, 4000);
+  };
+  adTimer = setTimeout(tick, 4000);
+}
 
 /* ---------- শুরু ---------- */
 (async function boot() {
