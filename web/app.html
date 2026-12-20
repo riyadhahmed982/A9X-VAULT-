@@ -580,25 +580,19 @@ h3.sec{font-size:17px;margin:16px 0 8px}
 @keyframes vipBadgePulse{0%,100%{box-shadow:0 0 6px rgba(229,193,93,.5);transform:scale(1) translateY(0)}50%{box-shadow:0 0 15px rgba(229,193,93,1);transform:scale(1.08) translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.vipcard,.vipcard::after,.vip-crown,.vip-badge{animation:none}}
 
-/* ===== প্রোফাইল ছবির চারপাশে ঘোরা রিং + গ্লো + শাইন (সব ইউজার) ===== */
-.pic-wrap{position:relative;width:-moz-fit-content;width:fit-content;margin:0 auto 12px;display:grid;place-items:center}
+/* ===== প্রোফাইল ছবির চারপাশে দুই-রঙা আর্ক রিং (সোনালি + বেগুনি), মাঝে ফাঁক, ধীরে উল্টো দিকে ঘোরে ===== */
+.pic-wrap{position:relative;width:-moz-fit-content;width:fit-content;margin:30px auto 38px;display:grid;place-items:center}
 .pic-wrap .pic{margin:0;position:relative;z-index:1}
-.pic-wrap::before{content:"";position:absolute;inset:-7px;border-radius:50%;z-index:0;
-  background:conic-gradient(from 0deg,#7c5cff,#5eead4,#fbbf24,#fb7185,#7c5cff);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
-  mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
-  filter:drop-shadow(0 0 7px rgba(124,92,255,.55)) drop-shadow(0 0 3px rgba(94,234,212,.4));
-  animation:picRingSpin 6s linear infinite}
-@keyframes picRingSpin{to{transform:rotate(360deg)}}
-.pic-wrap::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:2;pointer-events:none;
-  background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.8) 50%,transparent 58%);
-  background-size:260% 260%;background-position:-160% -160%;mix-blend-mode:screen;
-  animation:picShine 3s ease-in-out infinite}
-@keyframes picShine{0%,76%{background-position:-160% -160%}92%,100%{background-position:160% 160%}}
-.pic-wrap.vip::before{animation-duration:3.2s;
-  background:conic-gradient(from 0deg,#f6e3a1,#fff8e1,#d4a93f,#b8862b,#f6e3a1,#fff8e1);
-  filter:drop-shadow(0 0 13px rgba(246,225,161,.95)) drop-shadow(0 0 5px rgba(255,255,255,.65))}
-@media (prefers-reduced-motion:reduce){.pic-wrap::before,.pic-wrap::after{animation:none}}
+.pic-wrap .arcs{position:absolute;left:50%;top:50%;width:142%;height:142%;transform:translate(-50%,-50%);z-index:0;pointer-events:none;overflow:visible}
+.pic-wrap .arcs g{transform-origin:50px 50px;transform-box:view-box}
+.pic-wrap .arcs path{fill:none;stroke-width:1.7;stroke-linecap:round}
+.pic-wrap .arc-gold{animation:arcCW 16s linear infinite;filter:drop-shadow(0 0 2.2px rgba(236,200,120,.65))}
+.pic-wrap .arc-vio{animation:arcCCW 20s linear infinite;filter:drop-shadow(0 0 2.2px rgba(150,110,255,.7))}
+@keyframes arcCW{to{transform:rotate(360deg)}}
+@keyframes arcCCW{to{transform:rotate(-360deg)}}
+.pic-wrap.vip .arc-vio path{stroke:url(#arcGoldB)}
+.pic-wrap.vip .arc-gold,.pic-wrap.vip .arc-vio{filter:drop-shadow(0 0 4px rgba(246,225,161,.9))}
+@media (prefers-reduced-motion:reduce){.pic-wrap .arc-gold,.pic-wrap .arc-vio{animation:none}}
 
 /* ---------- স্প্ল্যাশ স্ক্রিন ---------- */
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
@@ -776,7 +770,8 @@ async function pHome() {
   const sellTile = u.can_publish
     ? `<button class="card tile t-sell${hb("publish")}" data-a="publish">${bn("publish")}<small>Reseller program</small><h2>${t("publish")}</h2><small>${t("publishsub")}</small></button>`
     : `<button class="card tile t-sell${hb("publish")}" data-a="seller">${bn("publish")}<small>Reseller program</small><h2>${t("sellfiles")}</h2><small>${t("sellsub", { n: c.seller_fee })}</small></button>`;
-  return `<p class="sub">${t("welcome")}</p><h1 class="hero">${t("hero1")} <span class="grad2">${t("hero2")}</span></h1>
+  const phoneBox = u.need_phone ? `<div class="card" style="margin:0 0 14px;border:1px solid rgba(251,191,36,.45)"><div class="row" style="gap:12px"><span style="color:var(--amb)">${ic("shield", 28)}</span><div style="flex:1"><b>${u.lang === "bn" ? "আপনার নম্বর যাচাই করুন" : "Verify your number"}</b><br><small style="color:var(--mut)">${u.lang === "bn" ? "যে আপনাকে ইনভাইট করেছে সে রিওয়ার্ড পাবে। নম্বর সেভ করা হয় না।" : "Your inviter gets the reward once you verify. The number is not stored."}</small></div></div><button class="btn main wide" style="margin-top:10px" data-a="sharephone">${u.lang === "bn" ? "নম্বর শেয়ার করুন" : "Share my number"}</button></div>` : "";
+  return `${phoneBox}<p class="sub">${t("welcome")}</p><h1 class="hero">${t("hero1")} <span class="grad2">${t("hero2")}</span></h1>
   <div class="search">${ic("search")}<input id="hq" placeholder="${t("search")}" enterkeyhint="search"></div>
   <div class="stack" style="margin-top:16px">
   <button class="card tile t-wallet${hb("wallet")}" data-a="go" data-t="wallet">${bn("wallet")}<small>${t("wallet")}</small><h2>${t("paystars")}</h2><small>${t("paysub")}</small><br><span class="go">${t("open")} ›</span></button>
@@ -869,7 +864,8 @@ async function pWallet() {
   <h3 class="sec">${t("refer")}</h3>
   <div class="card ref" id="refcard"><div class="row"><span class="mini ico" style="width:56px;height:56px;border-radius:16px;background:rgba(251,191,36,.18);color:var(--amb);display:grid;place-items:center">${ic("users", 28)}</span><div><b style="font-size:21px">${t("invite")}</b><br><small style="color:var(--mut)">Each referral gives you <b style="color:var(--amb)">${c.ref_slots} slots</b> and <b style="color:var(--amb)">${c.ref_credits} credits</b></small></div></div>
     <div class="link"><span style="flex:1">${esc(r.ref_link)}</span><button data-a="copy" data-v="${esc(r.ref_link)}" aria-label="Copy">${ic("copy", 20)}</button></div>
-    <div class="stat3"><div><b>${u.referrals}</b><small>Referrals</small></div><div><b>${u.slots_earned}</b><small>Slots earned</small></div><div><b style="color:var(--amb)">${u.slots}</b><small>Available</small></div></div>
+    <div class="stat3"><div><b>${u.referrals}</b><small>Referrals${u.ref_pending ? ` · <span style="color:var(--amb)">${u.ref_pending} verifying</span>` : ""}</small></div><div><b>${u.slots_earned}</b><small>Slots earned</small></div><div><b style="color:var(--amb)">${u.slots}</b><small>Available</small></div></div>
+    ${c.ref_protect ? `<div class="note" style="margin:10px 0">${ic("shield", 20)}<span>${S.me.lang === "bn" ? `রিওয়ার্ড পেতে বন্ধুকে ${c.ref_need_phone ? "নিজের টেলিগ্রাম নম্বর যাচাই করতে, " : ""}${c.ref_days > 1 ? c.ref_days + " আলাদা দিনে অ্যাপ খুলতে, " : ""}${c.ref_need_action ? "Daily bonus বা একটা Task করতে এবং " : ""}অন্তত ${c.ref_hold} মিনিট অপেক্ষা করতে হবে। ফেক/বট/ফার্ম রেফারে রিওয়ার্ড নেই।` : `Your friend must ${c.ref_need_phone ? "verify their own Telegram number, " : ""}${c.ref_days > 1 ? "open the app on " + c.ref_days + " different days, " : ""}${c.ref_need_action ? "claim the daily bonus or finish a task, " : ""}and wait at least ${c.ref_hold} min. Fake or farm referrals earn nothing.`}</span></div>` : ""}
     <div class="duo"><button class="btn main" data-a="go" data-t="tasks">${t("usese")}</button><button class="btn glass" data-a="share" data-v="${esc(r.ref_link)}">${ic("share", 18)} ${t("sharel")}</button></div></div>
   <h3 class="sec">${t("reftop")} <button data-a="leaders">${t("seeall")}</button></h3>
   <div class="card">${r.top.length ? r.top.map((x, i) => `<div class="lb"><span class="rank ${i ? "" : "r1"}">${i + 1}</span><b>${esc(x.name)}</b><em>${x.n}</em></div>`).join("") : `<p style="color:var(--mut);text-align:center;padding:10px">—</p>`}</div>
@@ -883,7 +879,13 @@ async function pProfile() {
   const up = u.can_publish ? (await api("/my/uploads")).files : [];
   S.up = up;
   const picInner = tu && tu.photo_url ? `<img class="pic" src="${esc(tu.photo_url)}" alt="" referrerpolicy="no-referrer">` : `<div class="pic">${esc((u.name || "?")[0].toUpperCase())}</div>`;
-  const pic = `<div class="pic-wrap${u.is_vip ? " vip" : ""}">${picInner}</div>`;
+  const arcs = `<svg class="arcs" viewBox="0 0 100 100" aria-hidden="true"><defs>
+    <linearGradient id="arcGoldA" gradientUnits="userSpaceOnUse" x1="22" y1="89" x2="43" y2="2"><stop offset="0" stop-color="#d6b26a" stop-opacity=".25"/><stop offset="1" stop-color="#f4dca0"/></linearGradient>
+    <linearGradient id="arcVioA" gradientUnits="userSpaceOnUse" x1="57" y1="2" x2="88" y2="80"><stop offset="0" stop-color="#c7b8ff"/><stop offset="1" stop-color="#7c5cff" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="arcGoldB" gradientUnits="userSpaceOnUse" x1="57" y1="2" x2="88" y2="80"><stop offset="0" stop-color="#f4dca0"/><stop offset="1" stop-color="#d6b26a" stop-opacity=".3"/></linearGradient></defs>
+    <g class="arc-gold"><path d="M22.47 89.32 A48 48 0 0 1 43.32 2.47" stroke="url(#arcGoldA)"/></g>
+    <g class="arc-vio"><path d="M56.68 2.47 A48 48 0 0 1 87.82 79.55" stroke="url(#arcVioA)"/></g></svg>`;
+  const pic = `<div class="pic-wrap${u.is_vip ? " vip" : ""}">${arcs}${picInner}</div>`;
   const stat = (bg, icn, n, l) => `<div class="card st"><span class="ic" style="background:${bg}">${ic(icn, 28)}</span><b>${fmt(n)}</b><small>${l}</small></div>`;
   const mi = (bg, icn, a, ti, su, extra = "") => `<button class="card mi" data-a="${a}" ${extra}><span class="ic" style="background:${bg}">${ic(icn, 24)}</span><div><b>${ti}</b><small>${su}</small></div>${ic("chev", 20)}</button>`;
   return `<div class="card me${hb("profile")}">${bn("profile")}${pic}<h2>${esc(u.name)}${u.is_vip ? `<span class="vip-badge">${ic("crown", 12, true)} VIP</span>` : ""}</h2><p style="color:var(--mut)">@${esc(u.username || "—")} · ID ${u.id}</p><div class="role">${u.role === "member" ? "MEMBER" : u.role.toUpperCase()}</div>
@@ -1061,6 +1063,12 @@ const A = {
   seller: sSeller, publish: sPublish, sellstars: sSellStars, exchange: () => sMoney("exchange"), withdraw: () => sMoney("withdraw"), addch: sAddChannel,
   purchases: () => { S.ftab = "library"; S.ftype = ""; go("files"); }, requests: () => { S.ftab = "market"; S.ftype = "REQ"; go("files"); },
   support: () => { const l = "https://t.me/" + S.cfg.support; tg ? tg.openTelegramLink(l) : window.open(l); },
+  sharephone: () => {
+    const bn_ = S.me.lang === "bn";
+    if (tg && tg.requestContact) {
+      tg.requestContact(ok => { if (ok) { toast(bn_ ? "যাচাই হচ্ছে…" : "Verifying…", "ok"); setTimeout(() => refresh(), 2500); } else toast(bn_ ? "শেয়ার করা হয়নি" : "Not shared", "err"); });
+    } else toast(bn_ ? "বটে গিয়ে /verify লিখুন" : "Open the bot and send /verify", "err");
+  },
   mych: () => go("tasks"), invite: () => { go("wallet"); setTimeout(() => { const e = $("#refcard"); e && e.scrollIntoView({ behavior: "smooth" }); }, 600); },
   cat: d => { S.ftab = "market"; S.ftype = d.c; go("files"); },
   ftab: d => { S.ftab = d.v; if (d.v === "library") S.ftype = ""; render(); }, ftype: d => { S.ftype = d.v; if (S.ftab === "library" && d.v === "saved") S.ftab = "market"; render(); },
