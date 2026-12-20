@@ -24,6 +24,7 @@ import hmac
 import json
 import json as _json
 import os
+import random
 import re
 import secrets
 import sqlite3
@@ -33,7 +34,8 @@ import time
 import uuid
 from contextlib import contextmanager
 from functools import wraps
-from urllib.parse import parse_qsl
+from html import escape as html_escape
+from urllib.parse import parse_qsl, urlparse
 
 import requests
 from flask import (Flask, abort, flash, g, has_request_context, jsonify, redirect, render_template, request,
@@ -152,10 +154,10 @@ REF_MAX_SAME_IP_ALL = _i("REF_MAX_SAME_IP_ALL", 6)         # সব রেফা
 REF_BURST_LIMIT = 8                                        # ১০ মিনিটে এতজনের বেশি জয়েন করলে অটো রিভিউ-এ যাবে
 CHANNEL_JOIN_REWARD = _i("CHANNEL_JOIN_REWARD", 2)         # চ্যানেলে জয়েন করলে প্রতিজনের ক্রেডিট
 
-AD_URL = _e("AD_URL", "")                                  # বিজ্ঞাপনের লিংক। খালি = বিজ্ঞাপন টাস্ক বন্ধ
+# বিজ্ঞাপন: এখন Admin → Ad sites থেকে একাধিক Short-Link সাইট (VP Link, Air Link ...) যোগ করা হয়; আগের AD_URL আর লাগে না।
 AD_REWARD = _i("AD_REWARD", 4)
-AD_DAILY_MAX = _i("AD_DAILY_MAX", 10)
-AD_WAIT_SECONDS = _i("AD_WAIT_SECONDS", 15)
+AD_WAIT_SECONDS = _i("AD_WAIT_SECONDS", 15)               # লিংক বানানো আর ফিরে আসার মধ্যে অন্তত এত সেকেন্ড লাগতে হবে (০ = বন্ধ)
+AD_LINK_TTL_MIN = _i("AD_LINK_TTL_MIN", 60)               # জেনারেট করা লিংক এত মিনিট পর্যন্ত চলবে, তারপর মেয়াদ শেষ
 
 SELLER_FEE_STARS = _i("SELLER_FEE_STARS", 50)              # সেলার হওয়ার এককালীন ফি
 PACKAGES = [                                               # ক্রেডিট টপ-আপ (Stars দিয়ে)
@@ -245,10 +247,8 @@ EDITABLE = [
     ("REF_DAILY_CAP", "int", "Anti-fake referral: max rewarded referrals per 24h (0 = no limit)", "Earning"),
     ("REF_MAX_SAME_IP", "int", "Anti-fake referral: max referrals from one IP before admin review (0 = off)", "Earning"),
     ("CHANNEL_JOIN_REWARD", "int", "Channel join reward (credits)", "Earning"),
-    ("AD_URL", "str", "Ad link (empty = ads off)", "Earning"),
-    ("AD_REWARD", "int", "Ad reward (credits)", "Earning"),
-    ("AD_DAILY_MAX", "int", "Max ads per user per day", "Earning"),
-    ("AD_WAIT_SECONDS", "int", "Ad wait time (seconds)", "Earning"),
+    ("AD_REWARD", "int", "Ad reward (credits) — ad sites are added in the Ad sites tab", "Earning"),
+    ("AD_WAIT_SECONDS", "int", "Ad minimum time (seconds) — a link finished faster than this is rejected (0 = off)", "Earning"),
     ("STREAK_BONUS", "json", 'Streak bonus — JSON, e.g. {"3": 2, "7": 5}', "Earning"),
     ("SELLER_FEE_STARS", "int", "Seller fee (Stars)", "Money"),
     ("EXCHANGE_CREDITS_PER_STAR", "int", "Credits per 1 Star (exchange)", "Money"),
@@ -492,6 +492,13 @@ CREATE TABLE IF NOT EXISTS file_requests(id INTEGER PRIMARY KEY AUTOINCREMENT, u
 CREATE TABLE IF NOT EXISTS request_votes(request_id INTEGER, user_id INTEGER, PRIMARY KEY(request_id,user_id));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS ad_views(user_id INTEGER, day TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(user_id,day));
+CREATE TABLE IF NOT EXISTS ad_sites(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, domain TEXT, host TEXT, api_key TEXT,
+  enabled INTEGER DEFAULT 1, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS ad_links(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, link_token TEXT UNIQUE,
+  site_id INTEGER, site_name TEXT, site_host TEXT, short_url TEXT DEFAULT '', status TEXT DEFAULT 'pending',
+  created_at INTEGER, visited_at INTEGER, completed_at INTEGER);
+CREATE INDEX IF NOT EXISTS adl_user ON ad_links(user_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS adl_once ON ad_links(user_id, site_host) WHERE status='completed';
 CREATE TABLE IF NOT EXISTS referrals(referred_id INTEGER PRIMARY KEY, referrer_id INTEGER, status TEXT DEFAULT 'pending',
   reason TEXT DEFAULT '', ip TEXT DEFAULT '', created_at INTEGER, app_at INTEGER DEFAULT 0, paid_at INTEGER DEFAULT 0,
   days INTEGER DEFAULT 0, last_day TEXT DEFAULT '');
@@ -533,6 +540,8 @@ def db_init():
         c.execute("ALTER TABLE users ADD COLUMN vip_until INTEGER DEFAULT 0")
     if "phone_ok" not in uh:  # ফেক রেফার প্রটেকশন: টেলিগ্রাম নম্বর ভেরিফাই হয়েছে কি না (নম্বরটা নিজে সেভ করা হয় না)
         c.execute("ALTER TABLE users ADD COLUMN phone_ok INTEGER DEFAULT 0")
+    if "badge_mode" not in uh:  # ব্যাজ: 'auto' (সিস্টেম সেরা ৩টি বাছে) বা 'manual' (ইউজার নিজে বাছে)
+        c.execute("ALTER TABLE users ADD COLUMN badge_mode TEXT DEFAULT 'auto'")
     rh = {r[1] for r in c.execute("PRAGMA table_info(referrals)").fetchall()}
     for col, typ in (("days", "INTEGER DEFAULT 0"), ("last_day", "TEXT DEFAULT ''")):
         if col not in rh:
@@ -1257,6 +1266,7 @@ def user_view(u):
         "notif_on": NEW_FILE_NOTIFY,
         "notif_last": c.execute("SELECT COALESCE(MAX(id),0) FROM notifications WHERE user_id=? AND kind='drop'", (u["id"],)).fetchone()[0],
         "reward_last": c.execute("SELECT COALESCE(MAX(id),0) FROM notifications WHERE user_id=? AND kind='reward'", (u["id"],)).fetchone()[0],
+        "shown_badges": sorted(badge_shown_set(u)[1], key=lambda i: BADGE_AUTO_PRIORITY.index(i) if i in BADGE_AUTO_PRIORITY else 99),
     }
 
 
@@ -1276,8 +1286,8 @@ def cfg_view():
         "sell_enabled": ENABLE_SELL_STARS, "bdt_per_usd": BDT_PER_USD,
         "stars_per_usd": STARS_PER_USD, "seller_fee": SELLER_FEE_STARS,
         "exchange": EXCHANGE_CREDITS_PER_STAR, "fee": WITHDRAW_FEE_PERCENT,
-        "min_withdraw": WITHDRAW_MIN_STARS, "ad": bool(AD_URL), "ad_reward": AD_REWARD,
-        "ad_wait": AD_WAIT_SECONDS, "ad_max": AD_DAILY_MAX, "max_mb": MAX_FILE_MB,
+        "min_withdraw": WITHDRAW_MIN_STARS, "ad": True, "ad_reward": AD_REWARD,
+        "ad_wait": AD_WAIT_SECONDS, "max_mb": MAX_FILE_MB,
         "ref_credits": REFERRAL_CREDITS, "ref_slots": REFERRAL_SLOTS,
         "ref_protect": REF_PROTECT, "ref_hold": REF_HOLD_MINUTES, "ref_need_action": REF_NEED_ACTION,
         "ref_need_phone": REF_NEED_PHONE, "ref_days": REF_NEED_DAYS,
@@ -1440,6 +1450,9 @@ def on_start(m):
     asked_phone = False
     u = ensure_user(tu)
     if u["banned"]:
+        return
+    if arg.startswith("adv_") and not tu.get("is_bot"):  # বিজ্ঞাপন ভেরিফাই লিংক
+        on_ad_verify(m, u, arg[4:])
         return
     if not existed and arg.startswith("ref") and arg[3:].isdigit() and not tu.get("is_bot"):
         ref = int(arg[3:])
@@ -2004,14 +2017,14 @@ def api_tasks(u):
     view = [{"id": ch["id"], "title": ch["title"], "kind": ch["kind"], "reward": ch["reward"], "spots": ch["spots"],
              "joined": ch["id"] in joined, "link": chan_link(ch)} for ch in chans if ch["owner_id"] != u["id"]]
     mine = db_rows(c, "SELECT id,title,spots,joined,status FROM channels WHERE owner_id=? ORDER BY id DESC", (u["id"],))
-    day = c.execute("SELECT n FROM ad_views WHERE user_id=? AND day=?", (u["id"], today())).fetchone()
+    ad_left = len(ad_available_sites(c, u["id"]))
+    ad_total = c.execute("SELECT COUNT(*) FROM ad_sites WHERE enabled=1 AND api_key!=''").fetchone()[0]
     earned = c.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE user_id=? AND type IN ('task','ad')",
                        (u["id"],)).fetchone()[0]
     done = sum(1 for v in view if v["joined"])
     return {"channels": view, "mine": mine, "slots": u["slots"], "earned": earned,
             "progress": round(100 * done / len(view)) if view else 0,
-            "ad": {"enabled": bool(AD_URL), "left": AD_DAILY_MAX - (day[0] if day else 0),
-                   "reward": AD_REWARD, "max": AD_DAILY_MAX}}
+            "ad": {"enabled": ad_left > 0, "left": ad_left, "reward": AD_REWARD, "max": max(ad_total, ad_left)}}
 
 
 @api("/tasks/join", ("POST",))
@@ -2042,27 +2055,175 @@ def api_join(u):
     return {"ok": True, "reward": ch["reward"]}
 
 
+# ---------------------------------------------------------------- বিজ্ঞাপন (Short-Link সাইট: VP Link / Air Link ...)
+# ফ্লো: Watch Ad চাপলে ON থাকা সাইটগুলোর একটা র‍্যান্ডম বাছা হয় → ওই সাইটের API দিয়ে ইউজারের জন্য আলাদা ওয়ান-টাইম লিংক →
+# ইউজার বিজ্ঞাপন দেখে শেষ করলে সাইট তাকে আমাদের /ad/v/<token>-এ পাঠায় → সেখান থেকে বটে (start=adv_<token>) →
+# বট টেলিগ্রামের নিজের user id দিয়ে মিলিয়ে ভেরিফাই করে ও রিওয়ার্ড দেয়। লিংক শুধু যে ইউজার বানিয়েছে তার, আর একবারই চলে।
+def ad_norm_site(domain):
+    """ইউজারের লেখা ডোমেইন/URL থেকে (https://host, host) বানায়। ভুল হলে ValueError।"""
+    d = (domain or "").strip()
+    if not d:
+        raise ValueError("Enter the website URL / domain.")
+    if "://" not in d:
+        d = "https://" + d
+    pu = urlparse(d)
+    host = (pu.hostname or "").lower()
+    if pu.scheme not in ("http", "https") or not host or "." not in host or not re.fullmatch(r"[a-z0-9.-]+", host):
+        raise ValueError("That website URL / domain does not look right.")
+    origin = f"{pu.scheme}://{pu.netloc.lower()}"
+    return origin, re.sub(r"^www\.", "", host)
+
+
+def ad_available_sites(c, uid):
+    """ON থাকা সাইট, যেগুলো এই ইউজার আগে কমপ্লিট করেনি (কমপ্লিট করা সাইট তার সামনে আর আসে না)।"""
+    return db_rows(c, "SELECT * FROM ad_sites WHERE enabled=1 AND api_key!='' AND host NOT IN "
+                      "(SELECT site_host FROM ad_links WHERE user_id=? AND status='completed') ORDER BY id", (uid,))
+
+
+def ad_shorten(site, dest):
+    """সাইটের API (VP Link / Air Link ... সবই একই adlinkfly-ধরনের /api?api=KEY&url=URL) দিয়ে ছোট লিংক বানায়।"""
+    try:
+        r = requests.get(site["domain"].rstrip("/") + "/api", params={"api": site["api_key"], "url": dest},
+                         timeout=8, headers={"User-Agent": "Mozilla/5.0"})
+        txt = (r.text or "").strip()
+        link = ""
+        try:
+            j = r.json()
+            if isinstance(j, dict) and str(j.get("status", "")).lower() not in ("error", "fail", "failed"):
+                link = str(j.get("shortenedUrl") or j.get("shortened_url") or j.get("short_url") or j.get("url") or "")
+            elif isinstance(j, dict):
+                app.logger.warning("ad site %s refused: %s", site["name"], j.get("message") or j.get("msg"))
+        except ValueError:
+            if txt.startswith("http") and "\n" not in txt and " " not in txt:
+                link = txt
+        link = link.replace("\\/", "/").strip()
+        if link.startswith(("http://", "https://")) and urlparse(link).hostname:
+            return link
+    except requests.RequestException:
+        app.logger.warning("ad site %s unreachable", site["name"])
+    return None
+
+
+def ad_bot_link(token):
+    return f"https://t.me/{BOT_USERNAME}?start=adv_{token}"
+
+
 @api("/ad/start", ("POST",))
 def api_ad_start(u):
-    if not AD_URL:
-        raise ApiError("Ads are not available right now.")
-    db_get().execute("UPDATE users SET ad_started=? WHERE id=?", (now(), u["id"]))
-    return {"url": AD_URL, "wait": AD_WAIT_SECONDS}
-
-
-@api("/ad/claim", ("POST",))
-def api_ad_claim(u):
     c = db_get()
-    if not AD_URL or not u["ad_started"] or now() - u["ad_started"] < AD_WAIT_SECONDS:
-        raise ApiError("Watch the ad until the timer ends.")
+    uid = u["id"]
+    avail = ad_available_sites(c, uid)
+    if not avail:
+        raise ApiError("No ads are available for you right now.")
+    ttl = AD_LINK_TTL_MIN * 60
+    for row in db_rows(c, "SELECT * FROM ad_links WHERE user_id=? AND status='pending' ORDER BY id DESC", (uid,)):
+        alive = now() - row["created_at"] < ttl and row["site_host"] in {a["host"] for a in avail}
+        if alive and row["visited_at"]:  # বিজ্ঞাপন শেষ করেছে, শুধু বটে ভেরিফাই বাকি
+            return {"url": ad_bot_link(row["link_token"]), "wait": 0, "resume": True}
+        if alive and row["short_url"] and now() - row["created_at"] < 600:  # একই লিংক আবার দিই, নতুন লিংক নষ্ট করি না
+            return {"url": row["short_url"], "wait": AD_WAIT_SECONDS}
+    c.execute("UPDATE ad_links SET status='expired' WHERE user_id=? AND status='pending'", (uid,))
+    random.shuffle(avail)
+    for site in avail[:3]:
+        token = secrets.token_urlsafe(24)
+        short = ad_shorten(site, f"{BASE_URL}/ad/v/{token}")
+        if short:
+            c.execute("INSERT INTO ad_links(user_id,link_token,site_id,site_name,site_host,short_url,status,created_at) "
+                      "VALUES(?,?,?,?,?,?,'pending',?)", (uid, token, site["id"], site["name"], site["host"], short, now()))
+            return {"url": short, "wait": AD_WAIT_SECONDS}
+    raise ApiError("Ads are not available right now. Please try again in a moment.", 503)
+
+
+@api("/ad/check", ("POST",))
+def api_ad_check(u):
+    r = db_one(db_get(), "SELECT status FROM ad_links WHERE user_id=? ORDER BY id DESC LIMIT 1", (u["id"],))
+    return {"status": r["status"] if r else "none", "reward": AD_REWARD}
+
+
+def ad_complete(uid, token):
+    """টেলিগ্রামে যাচাই হওয়া user id দিয়ে লিংক ভেরিফাই। ফেরত: (ok, কোড, সাইটের নাম)।"""
+    c = db_get()
+    token = re.sub(r"[^A-Za-z0-9_-]", "", token or "")[:64]
     with db_tx(c):
-        c.execute("INSERT OR IGNORE INTO ad_views(user_id,day,n) VALUES(?,?,0)", (u["id"], today()))
-        if not c.execute("UPDATE ad_views SET n=n+1 WHERE user_id=? AND day=? AND n<?",
-                         (u["id"], today(), AD_DAILY_MAX)).rowcount:
-            raise ApiError("Daily ad limit reached. Come back tomorrow.")
-        c.execute("UPDATE users SET ad_started=0 WHERE id=?", (u["id"],))
-        db_adjust(c, u["id"], AD_REWARD, "ad", "Watched an ad")
-        add_xp(c, u["id"], "ad")
+        row = db_one(c, "SELECT * FROM ad_links WHERE link_token=?", (token,))
+        if not row:
+            return False, "invalid", ""
+        if row["user_id"] != uid:  # লিংক অন্য ইউজারের
+            return False, "foreign", ""
+        if row["status"] == "completed":
+            return False, "used", row["site_name"]
+        if row["status"] != "pending":
+            return False, "expired", row["site_name"]
+        if now() - row["created_at"] > AD_LINK_TTL_MIN * 60:
+            c.execute("UPDATE ad_links SET status='expired' WHERE id=?", (row["id"],))
+            return False, "expired", row["site_name"]
+        if not row["visited_at"]:  # সাইটের বিজ্ঞাপন পেজ পেরিয়ে আসেনি
+            return False, "notvisited", row["site_name"]
+        try:
+            if c.execute("SELECT 1 FROM ad_links WHERE user_id=? AND site_host=? AND status='completed'",
+                         (uid, row["site_host"])).fetchone():
+                c.execute("UPDATE ad_links SET status='expired' WHERE id=?", (row["id"],))
+                return False, "dup", row["site_name"]
+            if not c.execute("UPDATE ad_links SET status='completed', completed_at=? WHERE id=? AND status='pending'",
+                             (now(), row["id"])).rowcount:
+                return False, "used", row["site_name"]
+        except sqlite3.IntegrityError:
+            return False, "dup", row["site_name"]
+        db_adjust(c, uid, AD_REWARD, "ad", "Watched an ad · " + row["site_name"])
+        add_xp(c, uid, "ad")
+        db_notify(c, uid, f"✅ বিজ্ঞাপন ভেরিফাই হয়েছে! +{AD_REWARD} credits")
+    return True, "ok", row["site_name"]
+
+
+AD_FAIL_TEXT = {
+    "invalid": "❌ এই লিংকটা ঠিক নেই।",
+    "foreign": "⛔ এই লিংকটা আপনার অ্যাকাউন্টের জন্য বানানো নয়। অ্যাপ থেকে নিজের লিংক নিন।",
+    "used": "⚠️ এই লিংক আগেই ব্যবহার হয়ে গেছে।",
+    "expired": "⌛ এই লিংকের মেয়াদ শেষ। অ্যাপে গিয়ে আবার Watch an ad চাপুন।",
+    "notvisited": "⚠️ বিজ্ঞাপন সম্পূর্ণ করা হয়নি। অ্যাপ থেকে আবার চেষ্টা করুন।",
+    "dup": "⚠️ এই সাইটের বিজ্ঞাপন আপনি আগেই করেছেন।",
+}
+
+
+def on_ad_verify(m, u, token):
+    ok, code, site = ad_complete(u["id"], token)
+    kb = tg_open_kb("Open " + BRAND)
+    if ok:
+        tg_send_message(m["chat"]["id"], f"✅ <b>ভেরিফাই সফল!</b>\n+{AD_REWARD} credits আপনার ব্যালেন্সে যোগ হয়েছে।", kb)
+    else:
+        tg_send_message(m["chat"]["id"], AD_FAIL_TEXT.get(code, "❌ ভেরিফাই করা যায়নি।"), kb)
+
+
+AD_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>{refresh}<style>html,body{{margin:0;height:100%;background:#0a0907;color:#b9ab86;font:16px system-ui,sans-serif}}
+body{{display:grid;place-items:center;text-align:center;padding:24px}}h1{{color:#f6f0e0;font-size:22px;margin:0 0 10px}}
+a.b{{display:inline-block;margin-top:18px;padding:13px 26px;border-radius:14px;background:linear-gradient(90deg,#f6e3a1,#d4a93f);color:#1a1405;font-weight:700;text-decoration:none}}</style>
+</head><body><div><h1>{head}</h1><p>{msg}</p>{btn}</div></body></html>"""
+
+
+def ad_page(head, msg, link="", label="", code=200):
+    refresh = f'<meta http-equiv="refresh" content="0;url={html_escape(link)}">' if link else ""
+    btn = f'<a class="b" href="{html_escape(link)}">{html_escape(label)}</a>' if link else ""
+    r = app.response_class(AD_PAGE.format(title=html_escape(head), refresh=refresh, head=html_escape(head),
+                                          msg=html_escape(msg), btn=btn), status=code, mimetype="text/html")
+    r.headers["Cache-Control"] = "no-store"
+    r.headers["Referrer-Policy"] = "no-referrer"
+    return r
+
+
+@app.get("/ad/v/<token>")
+def ad_visit(token):
+    """Short-Link সাইট বিজ্ঞাপনের পর ইউজারকে এখানে পাঠায়। এখানে শুধু 'পেরিয়ে এসেছে' চিহ্ন বসে; রিওয়ার্ড বটে ভেরিফাইয়ের সময় (ইউজার id মিলিয়ে)।"""
+    token = re.sub(r"[^A-Za-z0-9_-]", "", token)[:64]
+    c = db_get()
+    row = db_one(c, "SELECT * FROM ad_links WHERE link_token=?", (token,))
+    if not row or row["status"] != "pending" or now() - row["created_at"] > AD_LINK_TTL_MIN * 60:
+        return ad_page("Link not valid", "This link was already used or has expired. Go back to the app and tap Watch an ad again.", code=410)
+    if AD_WAIT_SECONDS and now() - row["created_at"] < AD_WAIT_SECONDS:
+        c.execute("UPDATE ad_links SET status='expired' WHERE id=? AND status='pending'", (row["id"],))
+        return ad_page("Too fast", "The ad was not completed. Go back to the app and try again.", code=403)
+    c.execute("UPDATE ad_links SET visited_at=? WHERE id=? AND visited_at IS NULL", (now(), row["id"]))
+    return ad_page("Almost done…", "Opening Telegram to verify your reward.", ad_bot_link(token), "Open Telegram")
 
 
 @api("/channels/add", ("POST",))
@@ -2216,35 +2377,97 @@ def api_leaderboard(u):
                               "GROUP BY u.id ORDER BY n DESC LIMIT 10")}
 
 
-def badge_list(u):
+MAX_SHOWN_BADGES = 3
+# অটো মোডে সবচেয়ে দামি ব্যাজ আগে দেখানো হয় (সর্বোচ্চ ৩টি)
+BADGE_AUTO_PRIORITY = ["champion", "legend", "elite_seller", "premium_vip", "streak_legend",
+                       "diamond_ref", "gold_ref", "pro_seller", "silver_ref", "streak_fire",
+                       "power_user", "bronze_ref", "seller"]
+
+
+def badge_earn_flags(u):
     c = db_get()
     buys = c.execute("SELECT COUNT(*) FROM purchases WHERE user_id=?", (u["id"],)).fetchone()[0]
-    ups = c.execute("SELECT COUNT(*) FROM files WHERE seller_id=?", (u["id"],)).fetchone()[0]
     refs = c.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (u["id"],)).fetchone()[0]
-    defs = [("welcome", "Welcome", "Join the Community", True),
-            ("buyer", "First purchase", "Buy your first file", buys >= 1),
-            ("collector", "Collector", "Own 10 files", buys >= 10),
-            ("seller", "Seller", "Become a seller", u["role"] in ("reseller", "admin")),
-            ("publisher", "Publisher", "Publish a file", ups >= 1),
-            ("inviter", "Inviter", "Invite a friend", refs >= 1),
-            ("ambassador", "Ambassador", "Invite 10 friends", refs >= 10),
-            ("fire", "On fire", "Reach a 7-day streak", u["best_streak"] >= 7),
-            ("worker", "Task master", "Finish 10 tasks", u["tasks_done"] >= 10)]
-    hidden = set(filter(None, u["hidden_badges"].split(",")))
-    return [{"id": i, "name": n, "how": h, "earned": e, "hidden": i in hidden} for i, n, h, e in defs]
+    dl_mine = c.execute("SELECT COUNT(*) FROM purchases p JOIN files f ON f.id=p.file_id "
+                         "WHERE f.seller_id=? AND p.user_id!=f.seller_id", (u["id"],)).fetchone()[0]
+    top3 = c.execute("SELECT u.id FROM users r JOIN users u ON u.id=r.referred_by "
+                      "GROUP BY u.id HAVING COUNT(*)>=10 ORDER BY COUNT(*) DESC LIMIT 3").fetchall()
+    is_champion = any(r["id"] == u["id"] for r in top3)
+    days_member = (now() - (u["created_at"] or now())) // 86400
+    return [
+        ("bronze_ref", refs >= 5),
+        ("silver_ref", refs >= 25),
+        ("gold_ref", refs >= 100),
+        ("diamond_ref", refs >= 250),
+        ("seller", u["role"] in ("reseller", "admin")),
+        ("pro_seller", dl_mine >= 50),
+        ("elite_seller", dl_mine >= 250),
+        ("streak_fire", u["best_streak"] >= 7),
+        ("streak_legend", u["best_streak"] >= 30),
+        ("premium_vip", vip_active(u)),
+        ("champion", is_champion),
+        ("power_user", buys >= 30),
+        ("legend", days_member >= 180),
+    ]
+
+
+def badge_shown_set(u, defs=None):
+    defs = defs if defs is not None else badge_earn_flags(u)
+    earned = [i for i, e in defs if e]
+    mode = u["badge_mode"] or "auto"
+    if mode == "auto":
+        shown = [i for i in BADGE_AUTO_PRIORITY if i in earned][:MAX_SHOWN_BADGES]
+    else:
+        hidden = set(filter(None, u["hidden_badges"].split(",")))
+        shown = [i for i in earned if i not in hidden][:MAX_SHOWN_BADGES]
+    return mode, set(shown)
+
+
+def badge_list(u):
+    defs = badge_earn_flags(u)
+    mode, shown = badge_shown_set(u, defs)
+    return [{"id": i, "earned": e, "shown": e and i in shown} for i, e in defs], mode, len(shown)
 
 
 @api("/badges")
 def api_badges(u):
-    return {"badges": badge_list(u)}
+    badges, mode, n_shown = badge_list(u)
+    return {"badges": badges, "mode": mode, "shown": n_shown, "max_shown": MAX_SHOWN_BADGES}
 
 
 @api("/badges/toggle", ("POST",))
 def api_badge_toggle(u):
     bid = str(body().get("id", ""))
-    hidden = set(filter(None, u["hidden_badges"].split(",")))
-    hidden.symmetric_difference_update({bid})
-    db_get().execute("UPDATE users SET hidden_badges=? WHERE id=?", (",".join(sorted(hidden)), u["id"]))
+    c = db_get()
+    with db_tx(c):
+        defs = badge_earn_flags(u)
+        earned = {i for i, e in defs if e}
+        if bid not in earned:
+            raise ApiError("This badge isn't earned yet.")
+        _, shown_before = badge_shown_set(u, defs)
+        hidden = set(filter(None, u["hidden_badges"].split(",")))
+        showing_now = bid in shown_before
+        if not showing_now and len(shown_before) >= MAX_SHOWN_BADGES:
+            raise ApiError(f"You can only show {MAX_SHOWN_BADGES} badges at a time. Hide one first.")
+        hidden.symmetric_difference_update({bid})
+        # প্রথমবার কোনো ব্যাজ ম্যানুয়ালি ট্যাপ করলেই মোড ম্যানুয়ালে চলে যায়
+        c.execute("UPDATE users SET hidden_badges=?, badge_mode='manual' WHERE id=?",
+                  (",".join(sorted(hidden)), u["id"]))
+
+
+@api("/badges/mode", ("POST",))
+def api_badge_mode(u):
+    action = str(body().get("action", ""))
+    c = db_get()
+    with db_tx(c):
+        if action == "auto":
+            c.execute("UPDATE users SET badge_mode='auto' WHERE id=?", (u["id"],))
+        elif action == "hideall":
+            earned = {i for i, e in badge_earn_flags(u) if e}
+            c.execute("UPDATE users SET badge_mode='manual', hidden_badges=? WHERE id=?",
+                      (",".join(sorted(earned)), u["id"]))
+        else:
+            raise ApiError("Unknown action.")
 
 
 @api("/requests")
@@ -2437,6 +2660,7 @@ CONTROL = [
     ("Growth", [
         ("🔒", "Force join", "Channels users must join first", "/admin?tab=force", None),
         ("📣", "Channel tasks", "Join-for-credits channels", "/admin?tab=channels", "channels"),
+        ("🔗", "Ad sites", "VP Link, Air Link… add sites, API keys, ON/OFF", "/admin?tab=adsites", None),
         ("🎁", "Rewards & ads", "Daily bonus, referral, ad reward", "/admin?tab=settings&g=Earning", None),
         ("📢", "Broadcast", "Send a message to everyone", "/admin?tab=cast", None),
     ]),
@@ -2458,7 +2682,7 @@ CONTROL = [
 
 TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("refrev", "Referral review"), ("sales", "Stars sales"),
         ("wd", "Withdrawals"), ("fm", "File manager"), ("files", "Reports"), ("channels", "Channels"), ("force", "Force join"), ("promos", "Promo codes"),
-        ("coinstar", "Coin → Star"), ("reqs", "File requests"), ("cast", "Broadcast"),
+        ("coinstar", "Coin → Star"), ("adsites", "Ad sites"), ("reqs", "File requests"), ("cast", "Broadcast"),
         ("backup", "Backup & restore")]
 
 
@@ -2533,6 +2757,17 @@ def admin():
         ctx["reward"] = CHANNEL_JOIN_REWARD
     elif tab == "promos":
         ctx["rows"] = q("SELECT * FROM promo ORDER BY rowid DESC LIMIT 80")
+    elif tab == "adsites":
+        rows = q("SELECT s.*,(SELECT COUNT(*) FROM ad_links l WHERE l.site_host=s.host AND l.status='completed') AS done,"
+                 "(SELECT COUNT(*) FROM ad_links l WHERE l.site_host=s.host AND l.status='pending') AS pend "
+                 "FROM ad_sites s ORDER BY s.id")
+        for r in rows:
+            k = r["api_key"] or ""
+            r["key_mask"] = (k[:4] + "••••" + k[-3:]) if len(k) > 8 else "••••"
+        ctx["rows"] = rows
+        ctx["adstat"] = {"on": sum(1 for r in rows if r["enabled"]), "done": one("SELECT COUNT(*) FROM ad_links WHERE status='completed'"),
+                         "pend": one("SELECT COUNT(*) FROM ad_links WHERE status='pending'"), "reward": AD_REWARD}
+        ctx["recent"] = q("SELECT l.*,u.name FROM ad_links l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 30")
     elif tab == "backup":
         ctx["backups"] = backup_list()
         ctx["upload_mb"] = round(backup_uploads_bytes() / 1048576, 1)
@@ -2842,6 +3077,32 @@ def admin_action(act, f):
                       "COALESCE((SELECT used FROM promo WHERE code=?),0),1)",
                       (code, num(f.get("credits")), num(f.get("max_uses")), code))
             flash("Promo saved.", "ok")
+    elif act in ("adsite_add", "adsite_edit"):
+        name = re.sub(r"\s+", " ", f.get("name", "")).strip()[:40]
+        origin, host = ad_norm_site(f.get("domain", ""))
+        key = f.get("api_key", "").strip()
+        if act == "adsite_add":
+            if not key:
+                raise ValueError("Enter the API key.")
+            if c.execute("SELECT 1 FROM ad_sites WHERE host=?", (host,)).fetchone():
+                raise ValueError("This site is already added.")
+            c.execute("INSERT INTO ad_sites(name,domain,host,api_key,enabled,created_at) VALUES(?,?,?,?,1,?)",
+                      (name or host, origin, host, key, now()))
+            flash("Ad site added and turned ON.", "ok")
+        else:
+            old = db_one(c, "SELECT * FROM ad_sites WHERE id=?", (rid,))
+            if not old:
+                raise ValueError("Site not found.")
+            if host != old["host"] and c.execute("SELECT 1 FROM ad_sites WHERE host=? AND id!=?", (host, rid)).fetchone():
+                raise ValueError("Another site already uses this domain.")
+            c.execute("UPDATE ad_sites SET name=?,domain=?,host=?,api_key=? WHERE id=?",
+                      (name or host, origin, host, key or old["api_key"], rid))
+            flash("Ad site updated.", "ok")
+    elif act in ("adsite_on", "adsite_off"):
+        c.execute("UPDATE ad_sites SET enabled=? WHERE id=?", (1 if act == "adsite_on" else 0, rid))
+    elif act == "adsite_del":
+        c.execute("DELETE FROM ad_sites WHERE id=?", (rid,))
+        flash("Site removed. (Users who already completed it will not see it again if you re-add it.)", "ok")
     elif act == "promo_toggle":
         c.execute("UPDATE promo SET active=1-active WHERE code=?", (f.get("code", ""),))
     elif act == "coinstar_save":
