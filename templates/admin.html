@@ -507,6 +507,44 @@
     {% else %}<tr><td colspan="5" class="empty">No force-join channels yet — everyone can use the app freely.</td></tr>{% endfor %}
   </table></div>
 
+{% elif tab == 'adsites' %}
+  <h2>Ad sites</h2>
+  <p class="mut">Add short-link sites like <b>VP Link</b> or <b>Air Link</b> (any site with the usual <code>/api?api=KEY&amp;url=…</code> API). When a user taps <b>Watch an ad</b>, one <b>ON</b> site they have not completed yet is picked at random and a personal one-time link is made. The link only works for that user, only once, and each user can finish each site only one time (after that the site is never shown to them again). Reward: <b>+{{ adstat.reward }}</b> credits (change in Settings → Earning).</p>
+  <div class="grid" style="margin-bottom:14px">
+    <div class="card"><b>{{ adstat.on }}</b><span>Sites ON</span></div>
+    <div class="card"><b>{{ adstat.done }}</b><span>Completed ads</span></div>
+    <div class="card"><b>{{ adstat.pend }}</b><span>Pending links</span></div>
+  </div>
+  <form class="row" method="post" action="/admin/do" autocomplete="off">{{ head('adsite_add') }}
+    <label>Site name<input name="name" placeholder="VP Link" maxlength="40"></label>
+    <label>Website URL / Domain<input name="domain" placeholder="vplink.in" required></label>
+    <label>API key<input name="api_key" placeholder="Paste the site's API key" required></label>
+    <button class="btn main">Add site</button></form>
+  <div class="tbl"><table>
+    <tr><th>Site</th><th>API key</th><th>Completed</th><th>Pending</th><th>Status</th><th></th></tr>
+    {% for r in rows %}<tr><td><b>{{ r.name }}</b><br><span class="mut">{{ r.domain }}</span></td><td><span class="mut">{{ r.key_mask }}</span></td>
+      <td>{{ r.done }}</td><td>{{ r.pend }}</td>
+      <td><span class="tag {{ 'active' if r.enabled else 'off' }}">{{ 'ON' if r.enabled else 'OFF' }}</span></td>
+      <td>{% if r.enabled %}{{ act('adsite_off', r.id, 'Turn OFF', 'danger') }}{% else %}{{ act('adsite_on', r.id, 'Turn ON', 'ok') }}{% endif %}
+        <details><summary class="btn">Edit</summary>
+          <form method="post" action="/admin/do" autocomplete="off">{{ head('adsite_edit') }}<input type="hidden" name="id" value="{{ r.id }}">
+            <label class="mut">Site name<br><input name="name" value="{{ r.name }}" maxlength="40"></label>
+            <label class="mut">Website URL / Domain<br><input name="domain" value="{{ r.domain }}" required></label>
+            <label class="mut">New API key (leave blank to keep the current one)<br><input name="api_key" placeholder="••••"></label>
+            <button class="btn ok">Save</button></form></details>
+        {{ act('adsite_del', r.id, 'Delete', 'danger') }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No ad sites yet — the Watch an ad card stays hidden until you add one.</td></tr>{% endfor %}
+  </table></div>
+  <h3>Latest ad links</h3>
+  <div class="tbl"><table>
+    <tr><th>User</th><th>Site</th><th>Token</th><th>Status</th><th>Created</th><th>Completed</th></tr>
+    {% for r in recent %}<tr><td>{{ r.name or '' }}<br><span class="mut">{{ r.user_id }}</span></td><td>{{ r.site_name }}</td>
+      <td><span class="mut">{{ r.link_token[:8] }}…</span></td>
+      <td><span class="tag {{ 'active' if r.status == 'completed' else ('pending' if r.status == 'pending' else 'off') }}">{{ r.status }}</span></td>
+      <td>{{ r.created_at|dt }}</td><td>{{ r.completed_at|dt }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No ad links yet.</td></tr>{% endfor %}
+  </table></div>
+
 {% elif tab == 'promos' %}
   <h2>Promo codes</h2>
   <form class="row" method="post" action="/admin/do">{{ head('promo_add') }}
