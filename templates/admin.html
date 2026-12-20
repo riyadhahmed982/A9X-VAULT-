@@ -307,6 +307,21 @@
     {% else %}<tr><td colspan="4" class="empty">No requests yet.</td></tr>{% endfor %}
   </table></div>
 
+{% elif tab == 'refrev' %}
+  <h2>Referral review</h2>
+  <p class="mut">Rewards are paid only after the invited friend opens the app, waits, and completes a daily bonus or task. Suspicious ones (many joins at once, same IP) are held here. Approve pays the referrer; Reject cancels the reward. Block the referrer from the Users tab if it is clearly fake.</p>
+  <p class="mut">Pending: <b>{{ rstat.pending }}</b> · In review: <b>{{ rstat.review }}</b> · Paid: <b>{{ rstat.paid }}</b> · Rejected: <b>{{ rstat.rejected }}</b></p>
+  <div class="tbl"><table>
+    <tr><th>Referrer</th><th>Invited friend</th><th>When</th><th>Status</th><th>Why</th><th></th></tr>
+    {% for r in rows %}<tr>
+      <td><b>{{ r.rname }}</b><br><span class="mut">@{{ r.runame or '—' }} · {{ r.referrer_id }}</span></td>
+      <td><b>{{ r.fname }}</b><br><span class="mut">@{{ r.funame or '—' }} · {{ r.referred_id }}</span></td>
+      <td>{{ r.created_at|dt }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.reason }}{% if r.ip %}<br><span class="mut">{{ r.ip }}</span>{% endif %}</td>
+      <td>{% if r.status == 'review' %}{{ act('ref_ok', r.referred_id, 'Approve', 'ok') }}{{ act('ref_no', r.referred_id, 'Reject', 'danger') }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No referrals yet.</td></tr>{% endfor %}
+  </table></div>
+
 {% elif tab == 'sales' %}
   <h2>Stars sales</h2>
   <p class="mut">The user already paid the Stars. Send the money, then press “Paid”. Reject refunds the Stars.</p>
