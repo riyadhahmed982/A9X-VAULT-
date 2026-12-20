@@ -139,6 +139,17 @@ DAILY_BONUS = _i("DAILY_BONUS", 3)
 STREAK_BONUS = {3: 2, 7: 5, 14: 10, 30: 25}                # নির্দিষ্ট দিনে এক্সট্রা
 REFERRAL_CREDITS = _i("REFERRAL_CREDITS", 10)
 REFERRAL_SLOTS = _i("REFERRAL_SLOTS", 3)
+# ---- ফেক রেফার প্রটেকশন ----
+REF_PROTECT = _b("REF_PROTECT", True)                      # চালু থাকলে রেফারের রিওয়ার্ড সাথে সাথে নয়, যাচাইয়ের পর
+REF_HOLD_MINUTES = _i("REF_HOLD_MINUTES", 15)              # বন্ধু যোগ দেওয়ার কমপক্ষে এত মিনিট পর রিওয়ার্ড
+REF_NEED_ACTION = _b("REF_NEED_ACTION", True)              # বন্ধুকে অ্যাপ খুলে অন্তত ১টা কাজ (Daily bonus বা Task) করতে হবে
+REF_DAILY_CAP = _i("REF_DAILY_CAP", 30)                    # একজন ২৪ ঘণ্টায় সর্বোচ্চ কতজনের রিওয়ার্ড পাবে (০ = সীমা নেই)
+REF_MAX_SAME_IP = _i("REF_MAX_SAME_IP", 3)                 # একই রেফারারের একই IP থেকে এতজনের বেশি এলে অ্যাডমিন রিভিউ (০ = বন্ধ)
+REF_NEED_PHONE = _b("REF_NEED_PHONE", True)                # বন্ধুকে নিজের টেলিগ্রাম নম্বর শেয়ার (ভেরিফাই) করতে হবে
+REF_PHONE_PREFIXES = _e("REF_PHONE_PREFIXES", "880")      # গ্রহণযোগ্য দেশের কোড, কমা দিয়ে (যেমন 880,91)। খালি = যেকোনো দেশ
+REF_NEED_DAYS = _i("REF_NEED_DAYS", 2)                     # বন্ধুকে এতগুলো আলাদা দিনে অ্যাপ খুলতে হবে (পরের দিন ফিরে আসা)
+REF_MAX_SAME_IP_ALL = _i("REF_MAX_SAME_IP_ALL", 6)         # সব রেফারার মিলিয়ে একই IP থেকে এতজনের বেশি এলে রিভিউ (০ = বন্ধ)
+REF_BURST_LIMIT = 8                                        # ১০ মিনিটে এতজনের বেশি জয়েন করলে অটো রিভিউ-এ যাবে
 CHANNEL_JOIN_REWARD = _i("CHANNEL_JOIN_REWARD", 2)         # চ্যানেলে জয়েন করলে প্রতিজনের ক্রেডিট
 
 AD_URL = _e("AD_URL", "")                                  # বিজ্ঞাপনের লিংক। খালি = বিজ্ঞাপন টাস্ক বন্ধ
@@ -224,6 +235,15 @@ EDITABLE = [
     ("DAILY_BONUS", "int", "Daily bonus (credits)", "Earning"),
     ("REFERRAL_CREDITS", "int", "Referral reward (credits)", "Earning"),
     ("REFERRAL_SLOTS", "int", "Referral reward (slots)", "Earning"),
+    ("REF_PROTECT", "bool", "Anti-fake referral: pay only after the friend is verified", "Earning"),
+    ("REF_HOLD_MINUTES", "int", "Anti-fake referral: wait time before reward (minutes)", "Earning"),
+    ("REF_NEED_ACTION", "bool", "Anti-fake referral: friend must claim daily bonus or finish a task", "Earning"),
+    ("REF_NEED_PHONE", "bool", "Anti-fake referral: friend must verify own Telegram phone number", "Earning"),
+    ("REF_PHONE_PREFIXES", "str", "Anti-fake referral: allowed phone country codes, comma separated (empty = any), e.g. 880", "Earning"),
+    ("REF_NEED_DAYS", "int", "Anti-fake referral: friend must open the app on this many different days", "Earning"),
+    ("REF_MAX_SAME_IP_ALL", "int", "Anti-fake referral: max referrals from one IP across ALL referrers before review (0 = off)", "Earning"),
+    ("REF_DAILY_CAP", "int", "Anti-fake referral: max rewarded referrals per 24h (0 = no limit)", "Earning"),
+    ("REF_MAX_SAME_IP", "int", "Anti-fake referral: max referrals from one IP before admin review (0 = off)", "Earning"),
     ("CHANNEL_JOIN_REWARD", "int", "Channel join reward (credits)", "Earning"),
     ("AD_URL", "str", "Ad link (empty = ads off)", "Earning"),
     ("AD_REWARD", "int", "Ad reward (credits)", "Earning"),
@@ -472,6 +492,10 @@ CREATE TABLE IF NOT EXISTS file_requests(id INTEGER PRIMARY KEY AUTOINCREMENT, u
 CREATE TABLE IF NOT EXISTS request_votes(request_id INTEGER, user_id INTEGER, PRIMARY KEY(request_id,user_id));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS ad_views(user_id INTEGER, day TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(user_id,day));
+CREATE TABLE IF NOT EXISTS referrals(referred_id INTEGER PRIMARY KEY, referrer_id INTEGER, status TEXT DEFAULT 'pending',
+  reason TEXT DEFAULT '', ip TEXT DEFAULT '', created_at INTEGER, app_at INTEGER DEFAULT 0, paid_at INTEGER DEFAULT 0,
+  days INTEGER DEFAULT 0, last_day TEXT DEFAULT '');
+CREATE INDEX IF NOT EXISTS ref_referrer ON referrals(referrer_id, status);
 """
 
 
@@ -507,6 +531,12 @@ def db_init():
     # প্রিমিয়াম VIP: মেয়াদ শেষের unix timestamp (০ বা অতীত = VIP নয়)
     if "vip_until" not in uh:
         c.execute("ALTER TABLE users ADD COLUMN vip_until INTEGER DEFAULT 0")
+    if "phone_ok" not in uh:  # ফেক রেফার প্রটেকশন: টেলিগ্রাম নম্বর ভেরিফাই হয়েছে কি না (নম্বরটা নিজে সেভ করা হয় না)
+        c.execute("ALTER TABLE users ADD COLUMN phone_ok INTEGER DEFAULT 0")
+    rh = {r[1] for r in c.execute("PRAGMA table_info(referrals)").fetchall()}
+    for col, typ in (("days", "INTEGER DEFAULT 0"), ("last_day", "TEXT DEFAULT ''")):
+        if col not in rh:
+            c.execute(f"ALTER TABLE referrals ADD COLUMN {col} {typ}")
     c.execute("CREATE INDEX IF NOT EXISTS notif_user ON notifications(user_id, id)")
     c.close()
 
@@ -1006,6 +1036,110 @@ def auth_user():
     return ensure_user(tu) if tu else None
 
 
+# ---------------------------------------------------------------- ফেক রেফার প্রটেকশন
+def client_ip():
+    """ক্লায়েন্টের IP। প্রক্সির পিছনে থাকলে শেষ X-Forwarded-For এন্ট্রি (প্রক্সি নিজে যেটা বসায়) নেওয়া হয়,
+    কারণ প্রথমটা ইউজার নিজে বানিয়ে পাঠাতে পারে।"""
+    parts = [p.strip() for p in request.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+    return (parts[-1] if parts else (request.remote_addr or ""))[:64]
+
+
+def ref_touch(uid):
+    """রেফার হওয়া ইউজার প্রথমবার সত্যিকারের Mini App (সাইন করা initData সহ) খুললে সময় ও IP লিখে রাখে।"""
+    d = today()
+    db_get().execute(
+        "UPDATE referrals SET app_at=CASE WHEN app_at=0 THEN ? ELSE app_at END, ip=CASE WHEN app_at=0 THEN ? ELSE ip END, "
+        "days=CASE WHEN last_day!=? THEN days+1 ELSE days END, last_day=? "
+        "WHERE referred_id=? AND (app_at=0 OR last_day!=?)", (now(), client_ip(), d, d, uid, d))
+
+
+def ref_payout_tx(c, ref, u):
+    """রেফারারকে রিওয়ার্ড দেয় (db_tx-এর ভেতরে চালাতে হবে)।"""
+    c.execute("UPDATE users SET referred_by=? WHERE id=?", (ref, u["id"]))
+    db_adjust(c, ref, REFERRAL_CREDITS, "referral", "Invited " + u["name"])
+    c.execute("UPDATE users SET slots=slots+?, slots_earned=slots_earned+? WHERE id=?",
+              (REFERRAL_SLOTS, REFERRAL_SLOTS, ref))
+    add_xp(c, ref, "referral")
+    db_notify(c, ref, f"New referral: {u['name']} (+{REFERRAL_CREDITS} credits, +{REFERRAL_SLOTS} slots)")
+
+
+def ref_tell_referrer(ref, u):
+    tg_send_message(ref, f"🎉 {u['name']} আপনার লিংকে যোগ দিয়ে ভেরিফাই হয়েছেন! "
+                         f"+{REFERRAL_CREDITS} credits, +{REFERRAL_SLOTS} slots")
+
+
+def ref_register(c, ref, u):
+    """নতুন রেফার 'pending' হিসেবে লেখা হয়। ১০ মিনিটে অস্বাভাবিক বেশি জয়েন হলে অ্যাডমিন রিভিউ।"""
+    t = now()
+    n = c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND created_at>?", (ref, t - 600)).fetchone()[0]
+    status, reason = "pending", ""
+    if n >= REF_BURST_LIMIT:
+        status, reason = "review", f"{n + 1} joins within 10 minutes"
+    c.execute("INSERT OR IGNORE INTO referrals(referred_id,referrer_id,status,reason,created_at) VALUES(?,?,?,?,?)",
+              (u["id"], ref, status, reason, t))
+    if n == REF_BURST_LIMIT:
+        c.execute("UPDATE referrals SET status='review', reason=? WHERE referrer_id=? AND status='pending' AND created_at>?",
+                  (reason, ref, t - 600))
+        alert_admins(f"⚠️ Fake referral suspected: user {ref} got {n + 1}+ joins in 10 minutes. "
+                     f"Rewards are on hold — check Admin → Referral review.")
+
+
+def ref_try_pay(uid):
+    """পেন্ডিং রেফার সব শর্ত পূরণ করলে তবেই রেফারার রিওয়ার্ড পায়। (প্রতিটি API কলের পরে চলে; পেন্ডিং না থাকলে শুধু একটা সিলেক্ট)"""
+    if not REF_PROTECT:
+        return
+    c = db_get()
+    r = db_one(c, "SELECT * FROM referrals WHERE referred_id=? AND status='pending'", (uid,))
+    if not r:
+        return
+    t = now()
+    if not r["app_at"] or t - r["created_at"] < REF_HOLD_MINUTES * 60:
+        return
+    u = db_one(c, "SELECT * FROM users WHERE id=?", (uid,))
+    if not u or u["banned"]:
+        return
+    if REF_NEED_ACTION and not (u["tasks_done"] > 0 or u["last_bonus"]):
+        return
+    if REF_NEED_DAYS > 1 and r["days"] < REF_NEED_DAYS:
+        return  # পরের দিন(গুলো)তে ফিরে আসেনি: এক-দিনের ফার্ম অ্যাকাউন্ট এখানে আটকায়
+    if REF_NEED_PHONE and not u.get("phone_ok"):
+        return  # নম্বর ভেরিফাই হয়নি
+    ref = r["referrer_id"]
+    referrer = db_one(c, "SELECT id,banned FROM users WHERE id=?", (ref,))
+    if not referrer or referrer["banned"]:
+        c.execute("UPDATE referrals SET status='rejected', reason='referrer blocked' WHERE referred_id=? AND status='pending'", (uid,))
+        return
+    if r["ip"] and REF_MAX_SAME_IP > 0:
+        same = c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND ip=? AND referred_id!=? "
+                         "AND status IN ('pending','review','paid')", (ref, r["ip"], uid)).fetchone()[0]
+        if same >= REF_MAX_SAME_IP:
+            c.execute("UPDATE referrals SET status='review', reason=? WHERE referred_id=? AND status='pending'",
+                      (f"same IP as {same} other referrals", uid))
+            alert_admins(f"⚠️ Referral held: user {ref} → {u['name']} ({uid}) — same IP as {same} other referrals. "
+                         f"Check Admin → Referral review.")
+            return
+    if REF_MAX_SAME_IP_ALL > 0 and r["ip"]:
+        allsame = c.execute("SELECT COUNT(*) FROM referrals WHERE ip=? AND referred_id!=? AND status IN ('pending','review','paid')",
+                            (r["ip"], uid)).fetchone()[0]
+        if allsame >= REF_MAX_SAME_IP_ALL:
+            c.execute("UPDATE referrals SET status='review', reason=? WHERE referred_id=? AND status='pending'",
+                      (f"same IP as {allsame} referrals (all referrers)", uid))
+            alert_admins(f"⚠️ Referral farm suspected: {allsame + 1} referrals share one IP (latest: {u['name']} {uid}). "
+                         f"Check Admin → Referral review.")
+            return
+    if REF_DAILY_CAP > 0:
+        done = c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at>?",
+                         (ref, t - 86400)).fetchone()[0]
+        if done >= REF_DAILY_CAP:
+            return  # পেন্ডিং-ই থাকে; লিমিট খুললে পরে নিজে থেকে পাবে
+    with db_tx(c):
+        if not c.execute("UPDATE referrals SET status='paid', paid_at=? WHERE referred_id=? AND status='pending'",
+                         (t, uid)).rowcount:
+            return
+        ref_payout_tx(c, ref, u)
+    ref_tell_referrer(ref, u)
+
+
 def api(rule, methods=("GET",)):
     def deco(fn):
         @wraps(fn)
@@ -1015,6 +1149,7 @@ def api(rule, methods=("GET",)):
                 return jsonify(error="Open this app from Telegram."), 401
             if u["banned"]:
                 return jsonify(error="Your account is blocked."), 403
+            ref_touch(u["id"])
             if rule not in FORCE_EXEMPT:
                 miss = force_missing(u)
                 if miss:
@@ -1023,6 +1158,10 @@ def api(rule, methods=("GET",)):
                 res = fn(u, *a, **kw)
             except ApiError as e:
                 return jsonify(error=str(e)), e.code
+            try:
+                ref_try_pay(u["id"])
+            except Exception:  # রেফার চেক ভাঙলেও অ্যাপের কাজ যেন না থামে
+                app.logger.exception("ref_try_pay failed")
             return jsonify(res if res is not None else {"ok": True})
         app.add_url_rule("/api" + rule, fn.__name__, wrapper, methods=list(methods))
         return wrapper
@@ -1109,6 +1248,10 @@ def user_view(u):
         "is_vip": vip_active(u), "vip_until": u.get("vip_until") or 0,
         "vip_days_left": max(0, -(-(max(0, (u.get("vip_until") or 0) - now())) // 86400)),
         "referrals": c.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (u["id"],)).fetchone()[0],
+        "need_phone": bool(REF_PROTECT and REF_NEED_PHONE and not u.get("phone_ok") and c.execute(
+            "SELECT 1 FROM referrals WHERE referred_id=? AND status IN ('pending','review')", (u["id"],)).fetchone()),
+        "ref_pending": c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND status IN ('pending','review')",
+                                 (u["id"],)).fetchone()[0],
         "unread": c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (u["id"],)).fetchone()[0],
         "n_sound": bool(u.get("n_sound", 1)), "n_vibe": bool(u.get("n_vibe", 1)), "n_push": bool(u.get("n_push", 1)),
         "notif_on": NEW_FILE_NOTIFY,
@@ -1136,6 +1279,8 @@ def cfg_view():
         "min_withdraw": WITHDRAW_MIN_STARS, "ad": bool(AD_URL), "ad_reward": AD_REWARD,
         "ad_wait": AD_WAIT_SECONDS, "ad_max": AD_DAILY_MAX, "max_mb": MAX_FILE_MB,
         "ref_credits": REFERRAL_CREDITS, "ref_slots": REFERRAL_SLOTS,
+        "ref_protect": REF_PROTECT, "ref_hold": REF_HOLD_MINUTES, "ref_need_action": REF_NEED_ACTION,
+        "ref_need_phone": REF_NEED_PHONE, "ref_days": REF_NEED_DAYS,
         "daily": DAILY_BONUS, "streak_bonus": STREAK_BONUS, "bot": BOT_USERNAME,
         "banners": banner_versions(),
         "hosting": {"on": HOSTING_ENABLED, "title": HOSTING_TITLE, "sub": HOSTING_SUB,
@@ -1227,6 +1372,10 @@ def webhook():
             m = upd["message"]
             if m.get("successful_payment"):
                 on_paid(m)
+            elif m.get("contact"):
+                on_contact(m)
+            elif m.get("text", "").split("@")[0].strip() == "/verify":
+                ask_phone(m["chat"]["id"])
             elif m.get("text", "").startswith("/start"):
                 on_start(m)
             elif m.get("text", "").split("@")[0].strip() == "/admin":
@@ -1239,6 +1388,37 @@ def webhook():
     except Exception:
         app.logger.exception("update failed")
     return "ok"
+
+
+def phone_kb():
+    return {"keyboard": [[{"text": "📱 আমার নম্বর শেয়ার করুন", "request_contact": True}]],
+            "resize_keyboard": True, "one_time_keyboard": True}
+
+
+def ask_phone(chat_id):
+    pre = ", ".join("+" + p.strip().lstrip("+") for p in REF_PHONE_PREFIXES.split(",") if p.strip())
+    tg_send_message(chat_id, "✅ আপনাকে যে রেফার করেছে সে রিওয়ার্ড পাবে আপনি নিজে যাচাই হলে।\n"
+                             "নিচের বাটনে চেপে <b>আপনার নিজের টেলিগ্রাম নম্বর</b> শেয়ার করুন"
+                             + (f" ({pre} নম্বর)" if pre else "") + "। নম্বর আমরা সেভ করি না, শুধু ভেরিফাইড চিহ্ন রাখি।", phone_kb())
+
+
+def on_contact(m):
+    """ইউজার নিজের নম্বর শেয়ার করলে (অন্যের কন্টাক্ট বা হাতে লেখা নম্বর নয়) ভেরিফাইড চিহ্ন বসে। নম্বর সেভ হয় না।"""
+    ct = m.get("contact") or {}
+    uid = m["from"]["id"]
+    chat = m["chat"]["id"]
+    done = {"remove_keyboard": True}
+    if ct.get("user_id") != uid:
+        tg_send_message(chat, "❌ এটা আপনার নিজের নম্বর নয়। নিচের বাটন দিয়ে নিজের নম্বর শেয়ার করুন।", phone_kb())
+        return
+    ensure_user(m["from"])
+    phone = re.sub(r"\D", "", str(ct.get("phone_number", "")))
+    prefixes = [p.strip().lstrip("+") for p in REF_PHONE_PREFIXES.split(",") if p.strip()]
+    if prefixes and not any(phone.startswith(p) for p in prefixes):
+        tg_send_message(chat, "❌ এই নম্বর দিয়ে রেফার যাচাই করা যাবে না।", done)
+        return
+    db_get().execute("UPDATE users SET phone_ok=1 WHERE id=?", (uid,))
+    tg_send_message(chat, "✅ নম্বর যাচাই হয়েছে। ধন্যবাদ!", done)
 
 
 def admin_kb():
@@ -1257,22 +1437,21 @@ def on_start(m):
     arg = (m.get("text", "").split(maxsplit=1) + [""])[1].strip()
     c = db_get()
     existed = c.execute("SELECT 1 FROM users WHERE id=?", (tu["id"],)).fetchone()
+    asked_phone = False
     u = ensure_user(tu)
     if u["banned"]:
         return
-    if not existed and arg.startswith("ref") and arg[3:].isdigit():
+    if not existed and arg.startswith("ref") and arg[3:].isdigit() and not tu.get("is_bot"):
         ref = int(arg[3:])
         referrer = db_one(c, "SELECT id,banned FROM users WHERE id=?", (ref,))
         if referrer and ref != u["id"] and not referrer["banned"]:
-            with db_tx(c):
-                c.execute("UPDATE users SET referred_by=? WHERE id=?", (ref, u["id"]))
-                db_adjust(c, ref, REFERRAL_CREDITS, "referral", "Invited " + u["name"])
-                c.execute("UPDATE users SET slots=slots+?, slots_earned=slots_earned+? WHERE id=?",
-                          (REFERRAL_SLOTS, REFERRAL_SLOTS, ref))
-                add_xp(c, ref, "referral")
-                db_notify(c, ref, f"New referral: {u['name']} (+{REFERRAL_CREDITS} credits, +{REFERRAL_SLOTS} slots)")
-            tg_send_message(ref, f"🎉 {u['name']} আপনার লিংকে যোগ দিয়েছেন! "
-                                 f"+{REFERRAL_CREDITS} credits, +{REFERRAL_SLOTS} slots")
+            if REF_PROTECT:
+                ref_register(c, ref, u)  # রিওয়ার্ড এখনই নয়: বন্ধু যাচাই হলে ref_try_pay() দেবে
+                asked_phone = REF_NEED_PHONE
+            else:
+                with db_tx(c):
+                    ref_payout_tx(c, ref, u)
+                ref_tell_referrer(ref, u)
     kb = {"inline_keyboard": [
         [{"text": "Open " + BRAND, "web_app": {"url": BASE_URL + "/app"}}],
         [{"text": "Support", "url": "https://t.me/" + SUPPORT_USERNAME}]]}
@@ -1284,6 +1463,8 @@ def on_start(m):
         tg_send_photo(m["chat"]["id"], photo, text, kb)
     else:
         tg_send_message(m["chat"]["id"], text, kb)
+    if asked_phone:
+        ask_phone(m["chat"]["id"])
 
 
 # ---------------------------------------------------------------- Stars পেমেন্ট
@@ -2275,7 +2456,7 @@ CONTROL = [
     ]),
 ]
 
-TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
+TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("refrev", "Referral review"), ("sales", "Stars sales"),
         ("wd", "Withdrawals"), ("fm", "File manager"), ("files", "Reports"), ("channels", "Channels"), ("force", "Force join"), ("promos", "Promo codes"),
         ("coinstar", "Coin → Star"), ("reqs", "File requests"), ("cast", "Broadcast"),
         ("backup", "Backup & restore")]
@@ -2333,6 +2514,11 @@ def admin():
                           "users": one("SELECT COUNT(DISTINCT user_id) FROM transactions WHERE type='bonus' AND unit='stars'")}
     elif tab == "sellers":
         ctx["rows"] = q("SELECT r.*,u.name,u.username FROM seller_requests r JOIN users u ON u.id=r.user_id ORDER BY r.status='pending' DESC, r.id DESC LIMIT 60")
+    elif tab == "refrev":
+        ctx["rows"] = q("SELECT r.*,a.name AS rname,a.username AS runame,b.name AS fname,b.username AS funame "
+                        "FROM referrals r LEFT JOIN users a ON a.id=r.referrer_id LEFT JOIN users b ON b.id=r.referred_id "
+                        "ORDER BY r.status='review' DESC, r.created_at DESC LIMIT 100")
+        ctx["rstat"] = {k: one("SELECT COUNT(*) FROM referrals WHERE status=?", (k,)) for k in ("pending", "review", "paid", "rejected")}
     elif tab == "sales":
         ctx["rows"] = q("SELECT s.*,u.name,u.username FROM star_sales s JOIN users u ON u.id=s.user_id ORDER BY s.status='pending' DESC, s.id DESC LIMIT 60")
     elif tab == "wd":
@@ -2530,7 +2716,7 @@ def admin_action(act, f):
     c = db_get()
     rid = num(f.get("id"))
     if act == "user_adjust":
-        uid, cr, st = num(f.get("uid")), int(f.get("credits") or 0), int(f.get("stars") or 0)
+        uid, cr, st = num(f.get("uid"), hi=10**15), int(f.get("credits") or 0), int(f.get("stars") or 0)
         with db_tx(c):
             ok = True
             if cr:
@@ -2542,10 +2728,24 @@ def admin_action(act, f):
         flash("Balance updated.", "ok")
     elif act == "user_role":
         if f.get("role") in ("member", "reseller", "admin"):
-            c.execute("UPDATE users SET role=? WHERE id=?", (f["role"], num(f.get("uid"))))
+            c.execute("UPDATE users SET role=? WHERE id=?", (f["role"], num(f.get("uid"), hi=10**15)))
             flash("Role updated.", "ok")
     elif act == "user_ban":
-        c.execute("UPDATE users SET banned=? WHERE id=?", (1 if f.get("flag") == "1" else 0, num(f.get("uid"))))
+        c.execute("UPDATE users SET banned=? WHERE id=?", (1 if f.get("flag") == "1" else 0, num(f.get("uid"), hi=10**15)))
+        flash("Done.", "ok")
+    elif act in ("ref_ok", "ref_no"):
+        rid = num(f.get("id"), hi=10**15)  # এখানে id = রেফার হওয়া ইউজারের টেলিগ্রাম আইডি (১০০ কোটির বেশি হতে পারে)
+        r = db_one(c, "SELECT * FROM referrals WHERE referred_id=? AND status='review'", (rid,))
+        if r and act == "ref_ok":
+            ru = db_one(c, "SELECT * FROM users WHERE id=?", (rid,))
+            if ru:
+                with db_tx(c):
+                    if c.execute("UPDATE referrals SET status='paid', paid_at=? WHERE referred_id=? AND status='review'",
+                                 (now(), rid)).rowcount:
+                        ref_payout_tx(c, r["referrer_id"], ru)
+                ref_tell_referrer(r["referrer_id"], ru)
+        elif r:
+            c.execute("UPDATE referrals SET status='rejected', reason=reason||' (rejected by admin)' WHERE referred_id=? AND status='review'", (rid,))
         flash("Done.", "ok")
     elif act in ("seller_ok", "seller_no"):
         r = db_one(c, "SELECT * FROM seller_requests WHERE id=? AND status='pending'", (rid,))
@@ -2775,7 +2975,7 @@ def admin_action(act, f):
                       (title, num(f.get("reward"), 1, 1000, 1), num(f.get("spots"), 0, 10 ** 6), rid))
             flash("Channel updated.", "ok")
     elif act == "user_msg":
-        text, uid = f.get("text", "").strip(), num(f.get("uid"))
+        text, uid = f.get("text", "").strip(), num(f.get("uid"), hi=10**15)
         if text and db_one(c, "SELECT 1 AS x FROM users WHERE id=?", (uid,)):
             _push(uid, text)
             flash("Message sent.", "ok")
