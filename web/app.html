@@ -824,8 +824,7 @@ async function pHome() {
   const sellTile = u.can_publish
     ? `<button class="card tile t-sell${hb("publish")}" data-a="publish">${bn("publish")}<small>Reseller program</small><h2>${t("publish")}</h2><small>${t("publishsub")}</small></button>`
     : `<button class="card tile t-sell${hb("publish")}" data-a="seller">${bn("publish")}<small>Reseller program</small><h2>${t("sellfiles")}</h2><small>${t("sellsub", { n: c.seller_fee })}</small></button>`;
-  const phoneBox = u.need_phone ? `<div class="card" style="margin:0 0 14px;border:1px solid rgba(251,191,36,.45)"><div class="row" style="gap:12px"><span style="color:var(--amb)">${ic("shield", 28)}</span><div style="flex:1"><b>${u.lang === "bn" ? "আপনার নম্বর যাচাই করুন" : "Verify your number"}</b><br><small style="color:var(--mut)">${u.lang === "bn" ? "যে আপনাকে ইনভাইট করেছে সে রিওয়ার্ড পাবে। নম্বর সেভ করা হয় না।" : "Your inviter gets the reward once you verify. The number is not stored."}</small></div></div><button class="btn main wide" style="margin-top:10px" data-a="sharephone">${u.lang === "bn" ? "নম্বর শেয়ার করুন" : "Share my number"}</button></div>` : "";
-  return `${phoneBox}<p class="sub">${t("welcome")}</p><h1 class="hero">${t("hero1")} <span class="grad2">${t("hero2")}</span></h1>
+  return `<p class="sub">${t("welcome")}</p><h1 class="hero">${t("hero1")} <span class="grad2">${t("hero2")}</span></h1>
   <div class="search">${ic("search")}<input id="hq" placeholder="${t("search")}" enterkeyhint="search"></div>
   <div class="stack" style="margin-top:16px">
   <button class="card tile t-wallet${hb("wallet")}" data-a="go" data-t="wallet">${bn("wallet")}<small>${t("wallet")}</small><h2>${t("paystars")}</h2><small>${t("paysub")}</small><br><span class="go">${t("open")} ›</span></button>
@@ -918,8 +917,8 @@ async function pWallet() {
   <h3 class="sec">${t("refer")}</h3>
   <div class="card ref" id="refcard"><div class="row"><span class="mini ico" style="width:56px;height:56px;border-radius:16px;background:rgba(251,191,36,.18);color:var(--amb);display:grid;place-items:center">${ic("users", 28)}</span><div><b style="font-size:21px">${t("invite")}</b><br><small style="color:var(--mut)">Each referral gives you <b style="color:var(--amb)">${c.ref_slots} slots</b> and <b style="color:var(--amb)">${c.ref_credits} credits</b></small></div></div>
     <div class="link"><span style="flex:1">${esc(r.ref_link)}</span><button data-a="copy" data-v="${esc(r.ref_link)}" aria-label="Copy">${ic("copy", 20)}</button></div>
-    <div class="stat3"><div><b>${u.referrals}</b><small>Referrals${u.ref_pending ? ` · <span style="color:var(--amb)">${u.ref_pending} verifying</span>` : ""}</small></div><div><b>${u.slots_earned}</b><small>Slots earned</small></div><div><b style="color:var(--amb)">${u.slots}</b><small>Available</small></div></div>
-    ${c.ref_protect ? `<div class="note" style="margin:10px 0">${ic("shield", 20)}<span>${S.me.lang === "bn" ? `রিওয়ার্ড পেতে বন্ধুকে ${c.ref_need_phone ? "নিজের টেলিগ্রাম নম্বর যাচাই করতে, " : ""}${c.ref_days > 1 ? c.ref_days + " আলাদা দিনে অ্যাপ খুলতে, " : ""}${c.ref_need_action ? "Daily bonus বা একটা Task করতে এবং " : ""}অন্তত ${c.ref_hold} মিনিট অপেক্ষা করতে হবে। ফেক/বট/ফার্ম রেফারে রিওয়ার্ড নেই।` : `Your friend must ${c.ref_need_phone ? "verify their own Telegram number, " : ""}${c.ref_days > 1 ? "open the app on " + c.ref_days + " different days, " : ""}${c.ref_need_action ? "claim the daily bonus or finish a task, " : ""}and wait at least ${c.ref_hold} min. Fake or farm referrals earn nothing.`}</span></div>` : ""}
+    <div class="stat3"><div><b>${u.referrals}</b><small>Referrals${u.ref_pending ? ` · <span style="color:var(--amb)">${u.ref_pending} waiting for daily bonus</span>` : ""}</small></div><div><b>${u.slots_earned}</b><small>Slots earned</small></div><div><b style="color:var(--amb)">${u.slots}</b><small>Available</small></div></div>
+    <div class="note" style="margin:10px 0">${ic("shield", 20)}<span>${S.me.lang === "bn" ? "বন্ধু আপনার লিংকে জয়েন করে প্রথমবার Daily bonus ক্লেম করলেই আপনি রিওয়ার্ড পাবেন।" : "You get the reward as soon as your friend claims their first daily bonus."}</span></div>
     <div class="duo"><button class="btn main" data-a="go" data-t="tasks">${t("usese")}</button><button class="btn glass" data-a="share" data-v="${esc(r.ref_link)}">${ic("share", 18)} ${t("sharel")}</button></div></div>
   <h3 class="sec">${t("reftop")} <button data-a="leaders">${t("seeall")}</button></h3>
   <div class="card">${r.top.length ? r.top.map((x, i) => `<div class="lb"><span class="rank ${i ? "" : "r1"}">${i + 1}</span><b>${esc(x.name)}</b><em>${x.n}</em></div>`).join("") : `<p style="color:var(--mut);text-align:center;padding:10px">—</p>`}</div>
@@ -1140,12 +1139,6 @@ const A = {
   seller: sSeller, publish: sPublish, sellstars: sSellStars, exchange: () => sMoney("exchange"), withdraw: () => sMoney("withdraw"), addch: sAddChannel,
   purchases: () => { S.ftab = "library"; S.ftype = ""; go("files"); }, requests: () => { S.ftab = "market"; S.ftype = "REQ"; go("files"); },
   support: () => { const l = "https://t.me/" + S.cfg.support; tg ? tg.openTelegramLink(l) : window.open(l); },
-  sharephone: () => {
-    const bn_ = S.me.lang === "bn";
-    if (tg && tg.requestContact) {
-      tg.requestContact(ok => { if (ok) { toast(bn_ ? "যাচাই হচ্ছে…" : "Verifying…", "ok"); setTimeout(() => refresh(), 2500); } else toast(bn_ ? "শেয়ার করা হয়নি" : "Not shared", "err"); });
-    } else toast(bn_ ? "বটে গিয়ে /verify লিখুন" : "Open the bot and send /verify", "err");
-  },
   mych: () => go("tasks"), invite: () => { go("wallet"); setTimeout(() => { const e = $("#refcard"); e && e.scrollIntoView({ behavior: "smooth" }); }, 600); },
   cat: d => { S.ftab = "market"; S.ftype = d.c; go("files"); },
   ftab: d => { S.ftab = d.v; if (d.v === "library") S.ftype = ""; render(); }, ftype: d => { S.ftype = d.v; if (S.ftab === "library" && d.v === "saved") S.ftab = "market"; render(); },
