@@ -141,17 +141,6 @@ DAILY_BONUS = _i("DAILY_BONUS", 3)
 STREAK_BONUS = {3: 2, 7: 5, 14: 10, 30: 25}                # নির্দিষ্ট দিনে এক্সট্রা
 REFERRAL_CREDITS = _i("REFERRAL_CREDITS", 10)
 REFERRAL_SLOTS = _i("REFERRAL_SLOTS", 3)
-# ---- ফেক রেফার প্রটেকশন ----
-REF_PROTECT = _b("REF_PROTECT", True)                      # চালু থাকলে রেফারের রিওয়ার্ড সাথে সাথে নয়, যাচাইয়ের পর
-REF_HOLD_MINUTES = _i("REF_HOLD_MINUTES", 15)              # বন্ধু যোগ দেওয়ার কমপক্ষে এত মিনিট পর রিওয়ার্ড
-REF_NEED_ACTION = _b("REF_NEED_ACTION", True)              # বন্ধুকে অ্যাপ খুলে অন্তত ১টা কাজ (Daily bonus বা Task) করতে হবে
-REF_DAILY_CAP = _i("REF_DAILY_CAP", 30)                    # একজন ২৪ ঘণ্টায় সর্বোচ্চ কতজনের রিওয়ার্ড পাবে (০ = সীমা নেই)
-REF_MAX_SAME_IP = _i("REF_MAX_SAME_IP", 3)                 # একই রেফারারের একই IP থেকে এতজনের বেশি এলে অ্যাডমিন রিভিউ (০ = বন্ধ)
-REF_NEED_PHONE = _b("REF_NEED_PHONE", True)                # বন্ধুকে নিজের টেলিগ্রাম নম্বর শেয়ার (ভেরিফাই) করতে হবে
-REF_PHONE_PREFIXES = _e("REF_PHONE_PREFIXES", "880")      # গ্রহণযোগ্য দেশের কোড, কমা দিয়ে (যেমন 880,91)। খালি = যেকোনো দেশ
-REF_NEED_DAYS = _i("REF_NEED_DAYS", 2)                     # বন্ধুকে এতগুলো আলাদা দিনে অ্যাপ খুলতে হবে (পরের দিন ফিরে আসা)
-REF_MAX_SAME_IP_ALL = _i("REF_MAX_SAME_IP_ALL", 6)         # সব রেফারার মিলিয়ে একই IP থেকে এতজনের বেশি এলে রিভিউ (০ = বন্ধ)
-REF_BURST_LIMIT = 8                                        # ১০ মিনিটে এতজনের বেশি জয়েন করলে অটো রিভিউ-এ যাবে
 CHANNEL_JOIN_REWARD = _i("CHANNEL_JOIN_REWARD", 2)         # চ্যানেলে জয়েন করলে প্রতিজনের ক্রেডিট
 
 # বিজ্ঞাপন: এখন Admin → Ad sites থেকে একাধিক Short-Link সাইট (VP Link, Air Link ...) যোগ করা হয়; আগের AD_URL আর লাগে না।
@@ -205,6 +194,10 @@ FILE_REVIEW = _b("FILE_REVIEW", False)               # true হলে সেল�
 NEW_FILE_NOTIFY = _b("NEW_FILE_NOTIFY", True)        # নতুন ফাইল এলে অ্যাপের ভেতরে স্লাইড-ইন পপআপ + বেল লিস্ট
 NEW_FILE_TG_PUSH = _b("NEW_FILE_TG_PUSH", True)      # একই সাথে বট থেকে টেলিগ্রামে মেসেজ পাঠাবে
 
+# নোটিফিকেশন চ্যানেল (অ্যাডমিন প্যানেল → Notification Channel থেকে বদলানো যায়)
+NC_CHANNEL = _e("NC_CHANNEL", "")                     # @a9xfiles বা -100… চ্যাট আইডি
+NC_ENABLED = _b("NC_ENABLED", False)                  # ON হলে প্রতিটা নতুন ফাইল চ্যানেলে অটো পোস্ট হবে
+
 XP_PER_LEVEL = 120
 XP = {"daily": 4, "task": 6, "ad": 1, "purchase": 10, "publish": 15, "referral": 20}
 
@@ -237,15 +230,6 @@ EDITABLE = [
     ("DAILY_BONUS", "int", "Daily bonus (credits)", "Earning"),
     ("REFERRAL_CREDITS", "int", "Referral reward (credits)", "Earning"),
     ("REFERRAL_SLOTS", "int", "Referral reward (slots)", "Earning"),
-    ("REF_PROTECT", "bool", "Anti-fake referral: pay only after the friend is verified", "Earning"),
-    ("REF_HOLD_MINUTES", "int", "Anti-fake referral: wait time before reward (minutes)", "Earning"),
-    ("REF_NEED_ACTION", "bool", "Anti-fake referral: friend must claim daily bonus or finish a task", "Earning"),
-    ("REF_NEED_PHONE", "bool", "Anti-fake referral: friend must verify own Telegram phone number", "Earning"),
-    ("REF_PHONE_PREFIXES", "str", "Anti-fake referral: allowed phone country codes, comma separated (empty = any), e.g. 880", "Earning"),
-    ("REF_NEED_DAYS", "int", "Anti-fake referral: friend must open the app on this many different days", "Earning"),
-    ("REF_MAX_SAME_IP_ALL", "int", "Anti-fake referral: max referrals from one IP across ALL referrers before review (0 = off)", "Earning"),
-    ("REF_DAILY_CAP", "int", "Anti-fake referral: max rewarded referrals per 24h (0 = no limit)", "Earning"),
-    ("REF_MAX_SAME_IP", "int", "Anti-fake referral: max referrals from one IP before admin review (0 = off)", "Earning"),
     ("CHANNEL_JOIN_REWARD", "int", "Channel join reward (credits)", "Earning"),
     ("AD_REWARD", "int", "Ad reward (credits) — ad sites are added in the Ad sites tab", "Earning"),
     ("AD_WAIT_SECONDS", "int", "Ad minimum time (seconds) — a link finished faster than this is rejected (0 = off)", "Earning"),
@@ -275,6 +259,8 @@ EDITABLE = [
     ("FORCE_AUTO_APPROVE", "bool", "Force-join: auto-approve join requests of private channels", "Force join"),
     ("NEW_FILE_NOTIFY", "bool", "New file alert: in-app popup + bell for all users", "Notifications"),
     ("NEW_FILE_TG_PUSH", "bool", "New file alert: also send a Telegram message from the bot", "Notifications"),
+    ("NC_CHANNEL", "str", "Notification channel — @username or chat ID (use the Notification Channel tab to test it)", "Notification Channel"),
+    ("NC_ENABLED", "bool", "Auto-post every new file to the notification channel", "Notification Channel"),
 ]
 EDIT_TYPE = {k: t for k, t, _, _ in EDITABLE}
 DEFAULTS = {k: globals()[k] for k, _, _, _ in EDITABLE}
@@ -296,6 +282,8 @@ def parse_setting(key, raw):
         return str(raw).strip().lower() in ("1", "true", "yes", "on")
     if typ == "str":
         v = str(raw).strip()
+        if key == "NC_CHANNEL":
+            return nc_norm_ref(v) if v else ""
         return v.lstrip("@") if key == "SUPPORT_USERNAME" else v
     if typ == "text":
         v = str(raw).strip()
@@ -359,6 +347,17 @@ def tg_call(method, files=None, **params):
         return {"ok": False, "description": str(e)}
 
 
+BTN_STYLES = ("primary", "success", "danger")   # Bot API 9.4: primary = নীল, success = সবুজ, danger = লাল
+
+
+def tg_btn(text, style=None, **kw):
+    """রঙিন বাটন। style: primary (নীল) / success (সবুজ) / danger (লাল)। পুরনো Telegram অ্যাপে রঙ ছাড়াই দেখায়, কাজ করে।"""
+    b = {"text": text, **kw}
+    if style in BTN_STYLES:
+        b["style"] = style
+    return b
+
+
 def tg_send_message(chat_id, text, kb=None):
     return tg_call("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML",
                 disable_web_page_preview=True, reply_markup=kb)
@@ -396,12 +395,12 @@ def tg_is_member(chat_ref, user_id):
 
 
 def tg_open_kb(text="Open"):
-    return {"inline_keyboard": [[{"text": text, "web_app": {"url": BASE_URL + "/app"}}]]}
+    return {"inline_keyboard": [[tg_btn(text, "primary", web_app={"url": BASE_URL + "/app"})]]}
 
 
 def tg_file_kb(fid, text="View Now"):
     """নতুন ফাইলের মেসেজের বাটন: চাপলে Mini App সরাসরি ওই ফাইলে খোলে।"""
-    return {"inline_keyboard": [[{"text": "🔥 " + text, "web_app": {"url": f"{BASE_URL}/app?file={int(fid)}"}}]]}
+    return {"inline_keyboard": [[tg_btn("🔥 " + text, "success", web_app={"url": f"{BASE_URL}/app?file={int(fid)}"})]]}
 
 
 def tg_send_message_retry(chat_id, text, kb=None):
@@ -429,7 +428,7 @@ def tg_setup():
     """webhook, মেনু বাটন, কমান্ড — একবার চালালেই হয়।"""
     out = []
     out.append(tg_call("setWebhook", url=BASE_URL + "/webhook", secret_token=WEBHOOK_SECRET,
-                    allowed_updates=["message", "pre_checkout_query", "chat_join_request"], drop_pending_updates=True))
+                    allowed_updates=["message", "callback_query", "pre_checkout_query", "chat_join_request"], drop_pending_updates=True))
     out.append(tg_call("setChatMenuButton", menu_button={"type": "web_app", "text": "Open",
                                                       "web_app": {"url": BASE_URL + "/app"}}))
     out += tg_setup_commands()
@@ -500,9 +499,9 @@ CREATE TABLE IF NOT EXISTS ad_links(id INTEGER PRIMARY KEY AUTOINCREMENT, user_i
 CREATE INDEX IF NOT EXISTS adl_user ON ad_links(user_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS adl_once ON ad_links(user_id, site_host) WHERE status='completed';
 CREATE TABLE IF NOT EXISTS referrals(referred_id INTEGER PRIMARY KEY, referrer_id INTEGER, status TEXT DEFAULT 'pending',
-  reason TEXT DEFAULT '', ip TEXT DEFAULT '', created_at INTEGER, app_at INTEGER DEFAULT 0, paid_at INTEGER DEFAULT 0,
-  days INTEGER DEFAULT 0, last_day TEXT DEFAULT '');
+  created_at INTEGER, paid_at INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS ref_referrer ON referrals(referrer_id, status);
+CREATE TABLE IF NOT EXISTS channel_posts(file_id INTEGER PRIMARY KEY, chat_ref TEXT, message_id INTEGER DEFAULT 0, created_at INTEGER);
 """
 
 
@@ -538,14 +537,10 @@ def db_init():
     # প্রিমিয়াম VIP: মেয়াদ শেষের unix timestamp (০ বা অতীত = VIP নয়)
     if "vip_until" not in uh:
         c.execute("ALTER TABLE users ADD COLUMN vip_until INTEGER DEFAULT 0")
-    if "phone_ok" not in uh:  # ফেক রেফার প্রটেকশন: টেলিগ্রাম নম্বর ভেরিফাই হয়েছে কি না (নম্বরটা নিজে সেভ করা হয় না)
-        c.execute("ALTER TABLE users ADD COLUMN phone_ok INTEGER DEFAULT 0")
     if "badge_mode" not in uh:  # ব্যাজ: 'auto' (সিস্টেম সেরা ৩টি বাছে) বা 'manual' (ইউজার নিজে বাছে)
         c.execute("ALTER TABLE users ADD COLUMN badge_mode TEXT DEFAULT 'auto'")
-    rh = {r[1] for r in c.execute("PRAGMA table_info(referrals)").fetchall()}
-    for col, typ in (("days", "INTEGER DEFAULT 0"), ("last_day", "TEXT DEFAULT ''")):
-        if col not in rh:
-            c.execute(f"ALTER TABLE referrals ADD COLUMN {col} {typ}")
+    # পুরনো সিস্টেমে 'review'-এ আটকে থাকা রেফার এখন সাধারণ pending: বন্ধু ডেইলি বোনাস ক্লেম করলেই অ্যাপ্রুভ হবে
+    c.execute("UPDATE referrals SET status='pending' WHERE status='review'")
     c.execute("CREATE INDEX IF NOT EXISTS notif_user ON notifications(user_id, id)")
     c.close()
 
@@ -1045,23 +1040,9 @@ def auth_user():
     return ensure_user(tu) if tu else None
 
 
-# ---------------------------------------------------------------- ফেক রেফার প্রটেকশন
-def client_ip():
-    """ক্লায়েন্টের IP। প্রক্সির পিছনে থাকলে শেষ X-Forwarded-For এন্ট্রি (প্রক্সি নিজে যেটা বসায়) নেওয়া হয়,
-    কারণ প্রথমটা ইউজার নিজে বানিয়ে পাঠাতে পারে।"""
-    parts = [p.strip() for p in request.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
-    return (parts[-1] if parts else (request.remote_addr or ""))[:64]
-
-
-def ref_touch(uid):
-    """রেফার হওয়া ইউজার প্রথমবার সত্যিকারের Mini App (সাইন করা initData সহ) খুললে সময় ও IP লিখে রাখে।"""
-    d = today()
-    db_get().execute(
-        "UPDATE referrals SET app_at=CASE WHEN app_at=0 THEN ? ELSE app_at END, ip=CASE WHEN app_at=0 THEN ? ELSE ip END, "
-        "days=CASE WHEN last_day!=? THEN days+1 ELSE days END, last_day=? "
-        "WHERE referred_id=? AND (app_at=0 OR last_day!=?)", (now(), client_ip(), d, d, uid, d))
-
-
+# ---------------------------------------------------------------- রেফারেল
+# নিয়ম: নতুন ইউজার রেফার-লিংকে এলে রেফারেল "pending" থাকে। সেই ইউজার প্রথমবার Daily bonus ক্লেম করলেই রেফারেল
+# অ্যাপ্রুভ হয় এবং রেফারার রিওয়ার্ড পায়। আর কোনো শর্ত নেই।
 def ref_payout_tx(c, ref, u):
     """রেফারারকে রিওয়ার্ড দেয় (db_tx-এর ভেতরে চালাতে হবে)।"""
     c.execute("UPDATE users SET referred_by=? WHERE id=?", (ref, u["id"]))
@@ -1073,80 +1054,37 @@ def ref_payout_tx(c, ref, u):
 
 
 def ref_tell_referrer(ref, u):
-    tg_send_message(ref, f"🎉 {u['name']} আপনার লিংকে যোগ দিয়ে ভেরিফাই হয়েছেন! "
+    tg_send_message(ref, f"🎉 {html_escape(u['name'])} আপনার লিংকে যোগ দিয়ে প্রথম Daily bonus ক্লেম করেছেন! "
                          f"+{REFERRAL_CREDITS} credits, +{REFERRAL_SLOTS} slots")
 
 
 def ref_register(c, ref, u):
-    """নতুন রেফার 'pending' হিসেবে লেখা হয়। ১০ মিনিটে অস্বাভাবিক বেশি জয়েন হলে অ্যাডমিন রিভিউ।"""
-    t = now()
-    n = c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND created_at>?", (ref, t - 600)).fetchone()[0]
-    status, reason = "pending", ""
-    if n >= REF_BURST_LIMIT:
-        status, reason = "review", f"{n + 1} joins within 10 minutes"
-    c.execute("INSERT OR IGNORE INTO referrals(referred_id,referrer_id,status,reason,created_at) VALUES(?,?,?,?,?)",
-              (u["id"], ref, status, reason, t))
-    if n == REF_BURST_LIMIT:
-        c.execute("UPDATE referrals SET status='review', reason=? WHERE referrer_id=? AND status='pending' AND created_at>?",
-                  (reason, ref, t - 600))
-        alert_admins(f"⚠️ Fake referral suspected: user {ref} got {n + 1}+ joins in 10 minutes. "
-                     f"Rewards are on hold — check Admin → Referral review.")
+    """নতুন রেফার 'pending' হিসেবে লেখা হয়; রিওয়ার্ড তখনই নয়, বন্ধু ডেইলি বোনাস ক্লেম করলে।"""
+    c.execute("INSERT OR IGNORE INTO referrals(referred_id,referrer_id,status,created_at) VALUES(?,?,'pending',?)",
+              (u["id"], ref, now()))
 
 
-def ref_try_pay(uid):
-    """পেন্ডিং রেফার সব শর্ত পূরণ করলে তবেই রেফারার রিওয়ার্ড পায়। (প্রতিটি API কলের পরে চলে; পেন্ডিং না থাকলে শুধু একটা সিলেক্ট)"""
-    if not REF_PROTECT:
-        return
+def ref_approve(uid):
+    """বন্ধু ডেইলি বোনাস ক্লেম করার পর ডাকা হয়: pending রেফারেল থাকলে অ্যাপ্রুভ করে রেফারারকে রিওয়ার্ড দেয়।"""
     c = db_get()
     r = db_one(c, "SELECT * FROM referrals WHERE referred_id=? AND status='pending'", (uid,))
     if not r:
         return
-    t = now()
-    if not r["app_at"] or t - r["created_at"] < REF_HOLD_MINUTES * 60:
-        return
     u = db_one(c, "SELECT * FROM users WHERE id=?", (uid,))
-    if not u or u["banned"]:
+    referrer = db_one(c, "SELECT id,banned FROM users WHERE id=?", (r["referrer_id"],))
+    if not u or not referrer or referrer["banned"]:
+        c.execute("UPDATE referrals SET status='rejected' WHERE referred_id=? AND status='pending'", (uid,))
         return
-    if REF_NEED_ACTION and not (u["tasks_done"] > 0 or u["last_bonus"]):
-        return
-    if REF_NEED_DAYS > 1 and r["days"] < REF_NEED_DAYS:
-        return  # পরের দিন(গুলো)তে ফিরে আসেনি: এক-দিনের ফার্ম অ্যাকাউন্ট এখানে আটকায়
-    if REF_NEED_PHONE and not u.get("phone_ok"):
-        return  # নম্বর ভেরিফাই হয়নি
-    ref = r["referrer_id"]
-    referrer = db_one(c, "SELECT id,banned FROM users WHERE id=?", (ref,))
-    if not referrer or referrer["banned"]:
-        c.execute("UPDATE referrals SET status='rejected', reason='referrer blocked' WHERE referred_id=? AND status='pending'", (uid,))
-        return
-    if r["ip"] and REF_MAX_SAME_IP > 0:
-        same = c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND ip=? AND referred_id!=? "
-                         "AND status IN ('pending','review','paid')", (ref, r["ip"], uid)).fetchone()[0]
-        if same >= REF_MAX_SAME_IP:
-            c.execute("UPDATE referrals SET status='review', reason=? WHERE referred_id=? AND status='pending'",
-                      (f"same IP as {same} other referrals", uid))
-            alert_admins(f"⚠️ Referral held: user {ref} → {u['name']} ({uid}) — same IP as {same} other referrals. "
-                         f"Check Admin → Referral review.")
-            return
-    if REF_MAX_SAME_IP_ALL > 0 and r["ip"]:
-        allsame = c.execute("SELECT COUNT(*) FROM referrals WHERE ip=? AND referred_id!=? AND status IN ('pending','review','paid')",
-                            (r["ip"], uid)).fetchone()[0]
-        if allsame >= REF_MAX_SAME_IP_ALL:
-            c.execute("UPDATE referrals SET status='review', reason=? WHERE referred_id=? AND status='pending'",
-                      (f"same IP as {allsame} referrals (all referrers)", uid))
-            alert_admins(f"⚠️ Referral farm suspected: {allsame + 1} referrals share one IP (latest: {u['name']} {uid}). "
-                         f"Check Admin → Referral review.")
-            return
-    if REF_DAILY_CAP > 0:
-        done = c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND status='paid' AND paid_at>?",
-                         (ref, t - 86400)).fetchone()[0]
-        if done >= REF_DAILY_CAP:
-            return  # পেন্ডিং-ই থাকে; লিমিট খুললে পরে নিজে থেকে পাবে
+    for k in [k for k in _force_ok if k[0] == uid]:  # ক্যাশ ফেলে নতুন করে দেখি: ফোর্স চ্যানেলে এখনো আছে কি না
+        _force_ok.pop(k, None)
+    if force_missing(u):
+        return  # চ্যানেল ছেড়ে দিয়ে থাকলে রেফারেল pending-ই থাকে; আবার জয়েন করে পরের ক্লেমে অ্যাপ্রুভ হবে
     with db_tx(c):
         if not c.execute("UPDATE referrals SET status='paid', paid_at=? WHERE referred_id=? AND status='pending'",
-                         (t, uid)).rowcount:
+                         (now(), uid)).rowcount:
             return
-        ref_payout_tx(c, ref, u)
-    ref_tell_referrer(ref, u)
+        ref_payout_tx(c, r["referrer_id"], u)
+    ref_tell_referrer(r["referrer_id"], u)
 
 
 def api(rule, methods=("GET",)):
@@ -1158,7 +1096,6 @@ def api(rule, methods=("GET",)):
                 return jsonify(error="Open this app from Telegram."), 401
             if u["banned"]:
                 return jsonify(error="Your account is blocked."), 403
-            ref_touch(u["id"])
             if rule not in FORCE_EXEMPT:
                 miss = force_missing(u)
                 if miss:
@@ -1167,10 +1104,6 @@ def api(rule, methods=("GET",)):
                 res = fn(u, *a, **kw)
             except ApiError as e:
                 return jsonify(error=str(e)), e.code
-            try:
-                ref_try_pay(u["id"])
-            except Exception:  # রেফার চেক ভাঙলেও অ্যাপের কাজ যেন না থামে
-                app.logger.exception("ref_try_pay failed")
             return jsonify(res if res is not None else {"ok": True})
         app.add_url_rule("/api" + rule, fn.__name__, wrapper, methods=list(methods))
         return wrapper
@@ -1257,9 +1190,7 @@ def user_view(u):
         "is_vip": vip_active(u), "vip_until": u.get("vip_until") or 0,
         "vip_days_left": max(0, -(-(max(0, (u.get("vip_until") or 0) - now())) // 86400)),
         "referrals": c.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (u["id"],)).fetchone()[0],
-        "need_phone": bool(REF_PROTECT and REF_NEED_PHONE and not u.get("phone_ok") and c.execute(
-            "SELECT 1 FROM referrals WHERE referred_id=? AND status IN ('pending','review')", (u["id"],)).fetchone()),
-        "ref_pending": c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND status IN ('pending','review')",
+        "ref_pending": c.execute("SELECT COUNT(*) FROM referrals WHERE referrer_id=? AND status='pending'",
                                  (u["id"],)).fetchone()[0],
         "unread": c.execute("SELECT COUNT(*) FROM notifications WHERE user_id=? AND read=0", (u["id"],)).fetchone()[0],
         "n_sound": bool(u.get("n_sound", 1)), "n_vibe": bool(u.get("n_vibe", 1)), "n_push": bool(u.get("n_push", 1)),
@@ -1289,8 +1220,6 @@ def cfg_view():
         "min_withdraw": WITHDRAW_MIN_STARS, "ad": True, "ad_reward": AD_REWARD,
         "ad_wait": AD_WAIT_SECONDS, "max_mb": MAX_FILE_MB,
         "ref_credits": REFERRAL_CREDITS, "ref_slots": REFERRAL_SLOTS,
-        "ref_protect": REF_PROTECT, "ref_hold": REF_HOLD_MINUTES, "ref_need_action": REF_NEED_ACTION,
-        "ref_need_phone": REF_NEED_PHONE, "ref_days": REF_NEED_DAYS,
         "daily": DAILY_BONUS, "streak_bonus": STREAK_BONUS, "bot": BOT_USERNAME,
         "banners": banner_versions(),
         "hosting": {"on": HOSTING_ENABLED, "title": HOSTING_TITLE, "sub": HOSTING_SUB,
@@ -1376,16 +1305,14 @@ def webhook():
     try:
         if "chat_join_request" in upd:
             on_join_request(upd["chat_join_request"])
+        elif "callback_query" in upd:
+            on_callback(upd["callback_query"])
         elif "pre_checkout_query" in upd:
             on_precheckout(upd["pre_checkout_query"])
         elif "message" in upd:
             m = upd["message"]
             if m.get("successful_payment"):
                 on_paid(m)
-            elif m.get("contact"):
-                on_contact(m)
-            elif m.get("text", "").split("@")[0].strip() == "/verify":
-                ask_phone(m["chat"]["id"])
             elif m.get("text", "").startswith("/start"):
                 on_start(m)
             elif m.get("text", "").split("@")[0].strip() == "/admin":
@@ -1400,39 +1327,8 @@ def webhook():
     return "ok"
 
 
-def phone_kb():
-    return {"keyboard": [[{"text": "📱 আমার নম্বর শেয়ার করুন", "request_contact": True}]],
-            "resize_keyboard": True, "one_time_keyboard": True}
-
-
-def ask_phone(chat_id):
-    pre = ", ".join("+" + p.strip().lstrip("+") for p in REF_PHONE_PREFIXES.split(",") if p.strip())
-    tg_send_message(chat_id, "✅ আপনাকে যে রেফার করেছে সে রিওয়ার্ড পাবে আপনি নিজে যাচাই হলে।\n"
-                             "নিচের বাটনে চেপে <b>আপনার নিজের টেলিগ্রাম নম্বর</b> শেয়ার করুন"
-                             + (f" ({pre} নম্বর)" if pre else "") + "। নম্বর আমরা সেভ করি না, শুধু ভেরিফাইড চিহ্ন রাখি।", phone_kb())
-
-
-def on_contact(m):
-    """ইউজার নিজের নম্বর শেয়ার করলে (অন্যের কন্টাক্ট বা হাতে লেখা নম্বর নয়) ভেরিফাইড চিহ্ন বসে। নম্বর সেভ হয় না।"""
-    ct = m.get("contact") or {}
-    uid = m["from"]["id"]
-    chat = m["chat"]["id"]
-    done = {"remove_keyboard": True}
-    if ct.get("user_id") != uid:
-        tg_send_message(chat, "❌ এটা আপনার নিজের নম্বর নয়। নিচের বাটন দিয়ে নিজের নম্বর শেয়ার করুন।", phone_kb())
-        return
-    ensure_user(m["from"])
-    phone = re.sub(r"\D", "", str(ct.get("phone_number", "")))
-    prefixes = [p.strip().lstrip("+") for p in REF_PHONE_PREFIXES.split(",") if p.strip()]
-    if prefixes and not any(phone.startswith(p) for p in prefixes):
-        tg_send_message(chat, "❌ এই নম্বর দিয়ে রেফার যাচাই করা যাবে না।", done)
-        return
-    db_get().execute("UPDATE users SET phone_ok=1 WHERE id=?", (uid,))
-    tg_send_message(chat, "✅ নম্বর যাচাই হয়েছে। ধন্যবাদ!", done)
-
-
 def admin_kb():
-    return {"inline_keyboard": [[{"text": "🛡 Admin Panel", "web_app": {"url": BASE_URL + "/admin/tg"}}]]}
+    return {"inline_keyboard": [[tg_btn("🛡 Admin Panel", "danger", web_app={"url": BASE_URL + "/admin/tg"})]]}
 
 
 def on_admin_cmd(m):
@@ -1447,7 +1343,6 @@ def on_start(m):
     arg = (m.get("text", "").split(maxsplit=1) + [""])[1].strip()
     c = db_get()
     existed = c.execute("SELECT 1 FROM users WHERE id=?", (tu["id"],)).fetchone()
-    asked_phone = False
     u = ensure_user(tu)
     if u["banned"]:
         return
@@ -1458,16 +1353,10 @@ def on_start(m):
         ref = int(arg[3:])
         referrer = db_one(c, "SELECT id,banned FROM users WHERE id=?", (ref,))
         if referrer and ref != u["id"] and not referrer["banned"]:
-            if REF_PROTECT:
-                ref_register(c, ref, u)  # রিওয়ার্ড এখনই নয়: বন্ধু যাচাই হলে ref_try_pay() দেবে
-                asked_phone = REF_NEED_PHONE
-            else:
-                with db_tx(c):
-                    ref_payout_tx(c, ref, u)
-                ref_tell_referrer(ref, u)
+            ref_register(c, ref, u)  # রিওয়ার্ড এখনই নয়: বন্ধু প্রথম Daily bonus ক্লেম করলে ref_approve() দেবে
     kb = {"inline_keyboard": [
-        [{"text": "Open " + BRAND, "web_app": {"url": BASE_URL + "/app"}}],
-        [{"text": "Support", "url": "https://t.me/" + SUPPORT_USERNAME}]]}
+        [tg_btn("Open " + BRAND, "primary", web_app={"url": BASE_URL + "/app"})],
+        [tg_btn("Support", "success", url="https://t.me/" + SUPPORT_USERNAME)]]}
     if u["role"] == "admin":  # অ্যাডমিন ছাড়া কারো কাছে এই বাটন যায় না
         kb["inline_keyboard"].append(admin_kb()["inline_keyboard"][0])
     text = WELCOME_TEXT.format(name=u["name"].replace("<", "").replace(">", ""))
@@ -1476,8 +1365,6 @@ def on_start(m):
         tg_send_photo(m["chat"]["id"], photo, text, kb)
     else:
         tg_send_message(m["chat"]["id"], text, kb)
-    if asked_phone:
-        ask_phone(m["chat"]["id"])
 
 
 # ---------------------------------------------------------------- Stars পেমেন্ট
@@ -1666,6 +1553,10 @@ def api_daily(u):
         if vip_bonus:
             db_adjust(c, u["id"], vip_bonus, "daily", "VIP daily bonus")
         add_xp(c, u["id"], "daily")
+    try:  # এই ইউজার কারো লিংকে এসে থাকলে এখনই তার রেফারেল অ্যাপ্রুভ (ব্যর্থ হলেও বোনাস ক্লেম আটকায় না)
+        ref_approve(u["id"])
+    except Exception:
+        app.logger.exception("ref_approve failed")
     return {"ok": True, "got": DAILY_BONUS + bonus + vip_bonus, "streak": streak}
 
 
@@ -1763,6 +1654,14 @@ def api_buy(u, fid):
             raise ApiError("This file can't be bought with Stars.")
         stars = apply_vip_discount(u, f["price_stars"])
         return make_invoice(u, "filestars", {"file_id": fid}, stars, f["title"], "File purchase")
+    buy_with_credits(u, f)
+    return {"ok": True, "sent": send_file_to(u["id"], fid)}
+
+
+def buy_with_credits(u, f):
+    """ক্রেডিট দিয়ে ফাইল কেনা (অ্যাপ ও চ্যানেলের Buy Now বাটন — দুই জায়গার একই নিয়ম)। সমস্যা হলে ApiError।"""
+    c = db_get()
+    fid = f["id"]
     price = f["price_cr"]
     if price <= 0 and f["price_stars"] > 0:
         raise ApiError("This file can't be bought with credits.")
@@ -1784,7 +1683,6 @@ def api_buy(u, fid):
             tg_send_message(f["seller_id"], f"🎉 <b>You Earned {bonus} Stars!</b>")
         except Exception:
             app.logger.exception("star reward push failed")
-    return {"ok": True, "sent": send_file_to(u["id"], fid)}
 
 
 @api("/files/<int:fid>/send", ("POST",))
@@ -1797,6 +1695,173 @@ def api_send(u, fid):
 
 
 # ---------------------------------------------------------------- নতুন ফাইল নোটিফিকেশন
+# ---------------------------------------------------------------- নোটিফিকেশন চ্যানেল (নতুন ফাইল অটো পোস্ট)
+_bot_id = None
+
+
+def nc_norm_ref(raw):
+    """@username, t.me লিংক বা চ্যাট আইডি → টেলিগ্রামের বোঝার মতো রূপ। ভুল ফরম্যাট হলে ValueError।"""
+    s = (raw or "").strip()
+    m = re.match(r"^(?:https?://)?(?:t\.me|telegram\.me)/([A-Za-z][A-Za-z0-9_]{4,31})/?$", s)
+    if m:
+        s = "@" + m.group(1)
+    if re.fullmatch(r"-\d{5,20}", s):
+        return s
+    if re.fullmatch(r"@?[A-Za-z][A-Za-z0-9_]{4,31}", s):
+        return s if s.startswith("@") else "@" + s
+    raise ValueError("Channel must look like @a9xfiles or -1001234567890")
+
+
+def nc_error_text(desc):
+    """টেলিগ্রামের এরর → অ্যাডমিনের জন্য সহজ বার্তা।"""
+    d = (desc or "").lower()
+    if any(x in d for x in ("chat not found", "not a member", "not enough rights", "forbidden", "administrator",
+                            "have no rights", "kicked", "peer_id_invalid", "chat_write_forbidden", "channel_private",
+                            "can't post", "cannot post")):
+        return "Channel Not Found / Bot is not Admin"
+    return "Telegram error: " + (desc or "unknown error")
+
+
+def nc_check(ref):
+    """(ok, শিরোনাম বা এরর)। চ্যানেল আছে কি না, আর বট সেখানে অ্যাডমিন (পোস্ট করার অধিকারসহ) কি না দেখে।"""
+    global _bot_id
+    r = tg_call("getChat", chat_id=ref)
+    if not r.get("ok"):
+        return False, nc_error_text(r.get("description"))
+    title = r["result"].get("title") or ref
+    if _bot_id is None:
+        me = tg_call("getMe")
+        _bot_id = (me.get("result") or {}).get("id")
+    m = tg_call("getChatMember", chat_id=ref, user_id=_bot_id)
+    if not m.get("ok"):
+        return False, nc_error_text(m.get("description"))
+    mem = m["result"]
+    if mem.get("status") == "creator":
+        return True, title
+    if mem.get("status") != "administrator":
+        return False, "Channel Not Found / Bot is not Admin"
+    if r["result"].get("type") == "channel" and not mem.get("can_post_messages"):
+        return False, "Channel Not Found / Bot is not Admin (the bot needs the “Post messages” right)"
+    return True, title
+
+
+def nc_state(c, err="", info=""):
+    """শেষ ফলাফল (এরর বা সফল) অ্যাডমিন প্যানেলে দেখানোর জন্য রাখে।"""
+    for k, v in (("nc_err", err), ("nc_info", info), ("nc_time", str(now()))):
+        c.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (k, v))
+
+
+def nc_price(f):
+    if f["price_cr"] > 0:
+        return f"{f['price_cr']:,} Credits"
+    if f["price_stars"] > 0:
+        return f"{f['price_stars']:,} Stars"
+    return "FREE"
+
+
+def nc_text(f):
+    from html import escape
+    cnt = f.get("rating_cnt") or 0
+    rating = f"{f['rating_sum'] / cnt:.1f}/5 ({cnt})" if cnt else "New · not rated yet"
+    d = " ".join((f.get("descr") or "").split())
+    if len(d) > 160:
+        d = d[:160].rsplit(" ", 1)[0] + "…"
+    d = escape(d) if d else "Premium file from " + escape(BRAND) + "."
+    return (f"<b>🔥 NEW FILE DROPPED! 🔥</b>\n<i>{escape(BRAND)} - Premium Collection</i>\n\n"
+            f"━━━━━━━━━━━━━━━━\n"
+            f"📁 <b>File Name:</b> {escape(f['title'])}\n"
+            f"📂 <b>Category:</b> {TYPE_EMOJI.get(f['ftype'], '📦')} {escape(f['ftype'] or 'FILE')}\n"
+            f"💰 <b>Price:</b> {nc_price(f)}\n"
+            f"⭐ <b>Rating:</b> {rating}\n\n\n"
+            f"📝 <b>Description:</b>\n{d}\n\n"
+            f"━━━━━━━━━━━━━━━━\n"
+            f"👇 নিচের বাটনে ক্লিক করে এখনই দেখে নাও!")
+
+
+def nc_kb(f):
+    """চ্যানেলের পোস্টের ২টা বাটন। Telegram চ্যানেলে web_app বাটন চলে না (শুধু প্রাইভেট চ্যাটে), তাই View Details হলো
+    Mini App-এর সরাসরি লিংক (t.me/বট?startapp=file_ID) — চাপলে অ্যাপ ওই ফাইলেই খোলে।"""
+    fid = int(f["id"])
+    buy = ("🛒 Get Now - FREE" if nc_price(f) == "FREE" else f"🛒 Buy Now - {nc_price(f)}")
+    return {"inline_keyboard": [
+        [tg_btn(buy, "success", callback_data=f"buy_{fid}")],
+        [tg_btn("👀 View Details", "primary", url=f"https://t.me/{BOT_USERNAME}?startapp=file_{fid}")]]}
+
+
+def channel_post_file(fid):
+    """ফাইল লাইভ হওয়া মাত্র নোটিফিকেশন চ্যানেলে পোস্ট (কোনো delay নেই)। চ্যানেল OFF হলে কিছুই হয় না।
+    channel_posts টেবিলের কারণে একই ফাইল দ্বিতীয়বার পোস্ট হয় না। ব্যর্থ হলে এরর অ্যাডমিন প্যানেলে দেখায়।"""
+    try:
+        ref = NC_CHANNEL
+        if not NC_ENABLED or not ref:
+            return
+        c = db_connect()
+        try:
+            f = db_one(c, "SELECT * FROM files WHERE id=? AND status='active'", (fid,))
+            if not f:
+                return
+            # আগে "দাবি" করে নিই — একসাথে দুটো থ্রেড এলেও একটাই পোস্ট করবে
+            if c.execute("INSERT OR IGNORE INTO channel_posts(file_id,chat_ref,message_id,created_at) VALUES(?,?,0,?)",
+                         (fid, ref, now())).rowcount == 0:
+                return
+            r = tg_send_message(ref, nc_text(f), nc_kb(f))
+            if r.get("ok"):
+                c.execute("UPDATE channel_posts SET message_id=? WHERE file_id=?", (r["result"]["message_id"], fid))
+                nc_state(c, "", f"Last post: #{fid} {f['title'][:40]}")
+            else:
+                c.execute("DELETE FROM channel_posts WHERE file_id=? AND message_id=0", (fid,))
+                nc_state(c, nc_error_text(r.get("description")), "")
+        finally:
+            c.close()
+    except Exception:
+        app.logger.exception("channel_post_file failed")
+
+
+def new_file_hooks(fid):
+    """ফাইল লাইভ হলে যা যা হবে: (১) চ্যানেলে পোস্ট, (২) অ্যাপ/বট নোটিফিকেশন — আলাদা থ্রেডে, একটা আরেকটাকে দেরি করায় না।"""
+    threading.Thread(target=channel_post_file, args=(fid,), daemon=True).start()
+    if NEW_FILE_NOTIFY:
+        threading.Thread(target=announce_file, args=(fid,), daemon=True).start()
+
+
+def on_callback(cq):
+    """চ্যানেলের পোস্টের "Buy Now" (callback: buy_<file_id>)।"""
+    qid, data, tu = cq["id"], cq.get("data", ""), cq.get("from") or {}
+
+    def answer(text="", alert=True, url=None):
+        tg_call("answerCallbackQuery", callback_query_id=qid, text=text[:200] or None,
+                show_alert=alert if text else None, url=url)
+
+    m = re.fullmatch(r"buy_(\d{1,12})", data)
+    if not m or tu.get("is_bot"):
+        return answer()
+    fid = int(m.group(1))
+    c = db_get()
+    if not c.execute("SELECT 1 FROM users WHERE id=?", (tu["id"],)).fetchone():
+        # বটকে কখনো /start করেনি → ফাইল পাঠানো যাবে না। বট খোলার লিংক দিই
+        return answer(url=f"https://t.me/{BOT_USERNAME}?start=file_{fid}")
+    u = ensure_user(tu)
+    if u["banned"]:
+        return answer("Your account is blocked.")
+    f = db_one(c, "SELECT * FROM files WHERE id=? AND status='active'", (fid,))
+    if not f:
+        return answer("This file is no longer available.")
+    if force_missing(u):
+        return answer("Open the app and join the required channels first, then try again.")
+    if owns(u, f):
+        return answer("📩 You already own this file — sending it to your chat." if send_file_to(u["id"], fid)
+                      else "You already own this file. Open the bot and press /start, then get it from the app.")
+    if f["price_cr"] <= 0 and f["price_stars"] > 0:
+        return answer("⭐ This file is sold for Stars. Tap “View Details” to buy it in the app.")
+    try:
+        buy_with_credits(u, f)
+    except ApiError as e:
+        return answer(str(e))
+    sent = send_file_to(u["id"], fid)
+    answer("✅ Purchased! The file is in your chat with the bot." if sent
+           else "✅ Purchased! Open the bot, press /start, then get the file from the app.")
+
+
 DROP_HEADLINES = ["🔥 NEW FILE DROPPED!", "✨ New Premium File Added!", "🚀 FRESH DROP IN THE VAULT!", "💎 New Premium File Unlocked!"]
 TYPE_EMOJI = {"APK": "🤖", "ZIP": "🗜️", "SCRIPT": "💻", "PDF": "📄"}
 
@@ -1946,8 +2011,8 @@ def api_publish(u):
     if status == "pending":  # অ্যাডমিন রিভিউ না করা পর্যন্ত কেউ দেখবে না
         from html import escape
         alert_admins(f"🕓 <b>New file waiting for review</b>\n#{new_fid} {escape(title)} — by {escape(u['name'])}\nAdmin → File manager → Pending")
-    elif NEW_FILE_NOTIFY:  # সবাইকে নতুন ফাইলের নোটিফিকেশন (ব্যাকগ্রাউন্ডে, পাবলিশ আটকায় না)
-        threading.Thread(target=announce_file, args=(new_fid,), daemon=True).start()
+    else:  # নোটিফিকেশন চ্যানেলে পোস্ট + সবাইকে নতুন ফাইলের নোটিফিকেশন (ব্যাকগ্রাউন্ডে, পাবলিশ আটকায় না)
+        new_file_hooks(new_fid)
     return {"ok": True, "id": new_fid, "status": status}
 
 
@@ -2663,6 +2728,7 @@ CONTROL = [
         ("🔗", "Ad sites", "VP Link, Air Link… add sites, API keys, ON/OFF", "/admin?tab=adsites", None),
         ("🎁", "Rewards & ads", "Daily bonus, referral, ad reward", "/admin?tab=settings&g=Earning", None),
         ("📢", "Broadcast", "Send a message to everyone", "/admin?tab=cast", None),
+        ("📡", "Notification channel", "Auto-post every new file to your channel", "/admin?tab=nchannel", None),
     ]),
     ("Files & hosting", [
         ("🗂", "File manager", "Search, edit, hide, approve every file", "/admin?tab=fm", None),
@@ -2680,8 +2746,8 @@ CONTROL = [
     ]),
 ]
 
-TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("refrev", "Referral review"), ("sales", "Stars sales"),
-        ("wd", "Withdrawals"), ("fm", "File manager"), ("files", "Reports"), ("channels", "Channels"), ("force", "Force join"), ("promos", "Promo codes"),
+TABS = [("dash", "Control center"), ("settings", "Settings"), ("banners", "Banners"), ("users", "Users"), ("sellers", "Seller requests"), ("sales", "Stars sales"),
+        ("wd", "Withdrawals"), ("fm", "File manager"), ("files", "Reports"), ("channels", "Channels"), ("force", "Force join"), ("nchannel", "Notification Channel"), ("promos", "Promo codes"),
         ("coinstar", "Coin → Star"), ("adsites", "Ad sites"), ("reqs", "File requests"), ("cast", "Broadcast"),
         ("backup", "Backup & restore")]
 
@@ -2738,11 +2804,6 @@ def admin():
                           "users": one("SELECT COUNT(DISTINCT user_id) FROM transactions WHERE type='bonus' AND unit='stars'")}
     elif tab == "sellers":
         ctx["rows"] = q("SELECT r.*,u.name,u.username FROM seller_requests r JOIN users u ON u.id=r.user_id ORDER BY r.status='pending' DESC, r.id DESC LIMIT 60")
-    elif tab == "refrev":
-        ctx["rows"] = q("SELECT r.*,a.name AS rname,a.username AS runame,b.name AS fname,b.username AS funame "
-                        "FROM referrals r LEFT JOIN users a ON a.id=r.referrer_id LEFT JOIN users b ON b.id=r.referred_id "
-                        "ORDER BY r.status='review' DESC, r.created_at DESC LIMIT 100")
-        ctx["rstat"] = {k: one("SELECT COUNT(*) FROM referrals WHERE status=?", (k,)) for k in ("pending", "review", "paid", "rejected")}
     elif tab == "sales":
         ctx["rows"] = q("SELECT s.*,u.name,u.username FROM star_sales s JOIN users u ON u.id=s.user_id ORDER BY s.status='pending' DESC, s.id DESC LIMIT 60")
     elif tab == "wd":
@@ -2787,6 +2848,13 @@ def admin():
         ctx["admin_ids"] = ADMIN_IDS
     elif tab == "force":
         ctx["rows"] = q("SELECT f.*,(SELECT COUNT(*) FROM force_requests r WHERE r.force_id=f.id) AS reqs FROM force_channels f ORDER BY id DESC")
+    elif tab == "nchannel":
+        st = {r[0]: r[1] for r in c.execute("SELECT key,value FROM settings WHERE key IN ('nc_err','nc_info','nc_time')").fetchall()}
+        ctx["nc"] = {"channel": NC_CHANNEL, "on": NC_ENABLED, "err": st.get("nc_err", ""), "info": st.get("nc_info", ""),
+                     "time": int(st.get("nc_time") or 0), "bot": BOT_USERNAME,
+                     "posts": one("SELECT COUNT(*) FROM channel_posts WHERE message_id>0"),
+                     "recent": q("SELECT p.file_id,p.created_at,f.title FROM channel_posts p LEFT JOIN files f ON f.id=p.file_id "
+                                 "WHERE p.message_id>0 ORDER BY p.created_at DESC LIMIT 10")}
     elif tab == "banners":
         vers = banner_versions()
         ctx["slots"] = [{"slot": s, "label": l, "v": vers.get(s)} for s, l in BANNER_SLOTS]
@@ -2858,8 +2926,8 @@ def set_file_status(c, fid, new, note=""):
         _push(f["seller_id"], f"❌ আপনার ফাইল “{t}” রিজেক্ট হয়েছে।" + (f"\nকারণ: {escape(note)}" if note else ""))
     elif new == "active" and f["status"] in ("pending", "rejected"):
         _push(f["seller_id"], f"✅ আপনার ফাইল “{t}” অ্যাপ্রুভ হয়েছে, এখন লাইভ।")
-        if f["status"] == "pending" and NEW_FILE_NOTIFY:
-            threading.Thread(target=announce_file, args=(fid,), daemon=True).start()
+        if f["status"] == "pending":
+            new_file_hooks(fid)
     return True
 
 
@@ -2968,20 +3036,6 @@ def admin_action(act, f):
     elif act == "user_ban":
         c.execute("UPDATE users SET banned=? WHERE id=?", (1 if f.get("flag") == "1" else 0, num(f.get("uid"), hi=10**15)))
         flash("Done.", "ok")
-    elif act in ("ref_ok", "ref_no"):
-        rid = num(f.get("id"), hi=10**15)  # এখানে id = রেফার হওয়া ইউজারের টেলিগ্রাম আইডি (১০০ কোটির বেশি হতে পারে)
-        r = db_one(c, "SELECT * FROM referrals WHERE referred_id=? AND status='review'", (rid,))
-        if r and act == "ref_ok":
-            ru = db_one(c, "SELECT * FROM users WHERE id=?", (rid,))
-            if ru:
-                with db_tx(c):
-                    if c.execute("UPDATE referrals SET status='paid', paid_at=? WHERE referred_id=? AND status='review'",
-                                 (now(), rid)).rowcount:
-                        ref_payout_tx(c, r["referrer_id"], ru)
-                ref_tell_referrer(r["referrer_id"], ru)
-        elif r:
-            c.execute("UPDATE referrals SET status='rejected', reason=reason||' (rejected by admin)' WHERE referred_id=? AND status='review'", (rid,))
-        flash("Done.", "ok")
     elif act in ("seller_ok", "seller_no"):
         r = db_one(c, "SELECT * FROM seller_requests WHERE id=? AND status='pending'", (rid,))
         if r:
@@ -3040,6 +3094,30 @@ def admin_action(act, f):
                           (ref, title, kind, link or None, "active", now()))
                 _force_ok.clear()
                 flash("Force-join channel added.", "ok")
+    elif act == "nc_save":
+        raw, want_on = f.get("channel", "").strip(), f.get("enabled") == "1"
+        ref = nc_norm_ref(raw) if raw else ""  # ভুল ফরম্যাট হলে ValueError → প্যানেলে লাল এরর
+        if want_on and not ref:
+            raise ValueError("Add a Channel ID / Username before turning the channel ON.")
+        save_settings({"NC_CHANNEL": ref, "NC_ENABLED": "1" if want_on else "0"})
+        if ref:
+            ok, info = nc_check(ref)
+            nc_state(c, "" if ok else info, ("Connected: " + info) if ok else "")
+            flash(("Saved. Channel connected ✅ — " + info) if ok else "Saved, but: " + info,
+                  "ok" if ok else "err")
+        else:
+            nc_state(c, "", "")
+            flash("Saved. No channel set.", "ok")
+    elif act == "nc_test":
+        if not NC_CHANNEL:
+            raise ValueError("Add a Channel ID / Username first, then press Save.")
+        ok, info = nc_check(NC_CHANNEL)
+        if ok:
+            r = tg_send_message(NC_CHANNEL, f"✅ <b>TEST NOTIFICATION</b>\n<i>{html_escape(BRAND)} - Premium Collection</i>\n\n"
+                                            "Channel connected successfully. New files will be posted here automatically.")
+            ok, info = bool(r.get("ok")), ("" if r.get("ok") else nc_error_text(r.get("description")))
+        nc_state(c, "" if ok else info, "Test message delivered" if ok else "")
+        flash("Test notification sent ✅ — check your channel." if ok else info, "ok" if ok else "err")
     elif act in ("force_on", "force_off"):
         c.execute("UPDATE force_channels SET status=? WHERE id=?", ("active" if act == "force_on" else "off", rid))
         _force_ok.clear()
