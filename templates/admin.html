@@ -307,21 +307,6 @@
     {% else %}<tr><td colspan="4" class="empty">No requests yet.</td></tr>{% endfor %}
   </table></div>
 
-{% elif tab == 'refrev' %}
-  <h2>Referral review</h2>
-  <p class="mut">Rewards are paid only after the invited friend opens the app, waits, and completes a daily bonus or task. Suspicious ones (many joins at once, same IP) are held here. Approve pays the referrer; Reject cancels the reward. Block the referrer from the Users tab if it is clearly fake.</p>
-  <p class="mut">Pending: <b>{{ rstat.pending }}</b> · In review: <b>{{ rstat.review }}</b> · Paid: <b>{{ rstat.paid }}</b> · Rejected: <b>{{ rstat.rejected }}</b></p>
-  <div class="tbl"><table>
-    <tr><th>Referrer</th><th>Invited friend</th><th>When</th><th>Status</th><th>Why</th><th></th></tr>
-    {% for r in rows %}<tr>
-      <td><b>{{ r.rname }}</b><br><span class="mut">@{{ r.runame or '—' }} · {{ r.referrer_id }}</span></td>
-      <td><b>{{ r.fname }}</b><br><span class="mut">@{{ r.funame or '—' }} · {{ r.referred_id }}</span></td>
-      <td>{{ r.created_at|dt }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
-      <td>{{ r.reason }}{% if r.ip %}<br><span class="mut">{{ r.ip }}</span>{% endif %}</td>
-      <td>{% if r.status == 'review' %}{{ act('ref_ok', r.referred_id, 'Approve', 'ok') }}{{ act('ref_no', r.referred_id, 'Reject', 'danger') }}{% endif %}</td></tr>
-    {% else %}<tr><td colspan="6" class="empty">No referrals yet.</td></tr>{% endfor %}
-  </table></div>
-
 {% elif tab == 'sales' %}
   <h2>Stars sales</h2>
   <p class="mut">The user already paid the Stars. Send the money, then press “Paid”. Reject refunds the Stars.</p>
@@ -505,6 +490,25 @@
       <td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
       <td>{% if r.status == 'active' %}{{ act('force_off', r.id, 'Turn off', 'danger') }}{% else %}{{ act('force_on', r.id, 'Turn on', 'ok') }}{% endif %}{{ act('force_del', r.id, 'Delete', 'danger') }}</td></tr>
     {% else %}<tr><td colspan="5" class="empty">No force-join channels yet — everyone can use the app freely.</td></tr>{% endfor %}
+  </table></div>
+
+{% elif tab == 'nchannel' %}
+  <h2>Notification Channel</h2>
+  <p class="mut">Every time a new file goes live in the Market, a premium post (file name, category, price, rating, description + <b>Buy Now</b> and <b>View Details</b> buttons) is sent to this channel automatically, with no delay. The same file is never posted twice. The bot must be an <b>admin</b> of the channel with the “Post messages” right.</p>
+  {% if nc.err %}<div class="flash err">⚠️ {{ nc.err }}{% if nc.time %} <span class="mut">· {{ nc.time|dt }}</span>{% endif %}</div>
+  {% elif nc.channel and nc.on %}<div class="flash ok">✅ Channel is ON — new files are posted to <b>{{ nc.channel }}</b>.{% if nc.info %} <span class="mut">{{ nc.info }}</span>{% endif %}</div>
+  {% elif nc.channel %}<div class="warn">Channel is saved but <b>OFF</b> — new files are not being posted.</div>
+  {% else %}<div class="warn">No channel yet. Add a Channel ID or @username below.</div>{% endif %}
+  <form class="row" method="post" action="/admin/do">{{ head('nc_save') }}
+    <label>Channel ID / Username<input name="channel" value="{{ nc.channel }}" placeholder="@a9xfiles or -1001234567890"></label>
+    <label>Status<select name="enabled"><option value="1" {{ 'selected' if nc.on }}>ON — post new files</option><option value="0" {{ 'selected' if not nc.on }}>OFF — don't post</option></select></label>
+    <button class="btn main">Save</button></form>
+  <p>{{ act('nc_test', 0, '🔔 Test Notification', 'ok') }} <span class="mut">Sends a test message to the saved channel (works even when the channel is OFF).</span></p>
+  <h3>Posted so far · {{ nc.posts }}</h3>
+  <div class="tbl"><table>
+    <tr><th>File</th><th>Posted</th></tr>
+    {% for r in nc.recent %}<tr><td><a href="/admin?tab=fm&view={{ r.file_id }}" style="color:var(--gold)">#{{ r.file_id }} {{ r.title or '(deleted file)' }}</a></td><td>{{ r.created_at|dt }}</td></tr>
+    {% else %}<tr><td colspan="2" class="empty">Nothing posted yet.</td></tr>{% endfor %}
   </table></div>
 
 {% elif tab == 'adsites' %}
