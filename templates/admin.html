@@ -230,12 +230,16 @@
     <label>Search by ID, @username or name<input name="q" value="{{ q }}" placeholder="e.g. 7125562257"></label>
     <button class="btn main">Search</button></form>
   <div class="tbl"><table>
-    <tr><th>User</th><th>Role</th><th>Credits</th><th>Stars</th><th>Adjust balance</th><th>Actions</th></tr>
+    <tr><th>User</th><th>Role</th><th>Credits</th><th>Stars</th><th>VIP</th><th>Adjust balance</th><th>Actions</th></tr>
     {% for u in users %}<tr>
       <td><b>{{ u.name }}</b><br><span class="mut">@{{ u.username or '—' }} · {{ u.id }}</span></td>
       <td><form method="post" action="/admin/do" class="inl">{{ head('user_role') }}<input type="hidden" name="uid" value="{{ u.id }}">
         <select name="role" onchange="this.form.submit()">{% for r in ['member','reseller','admin'] %}<option {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}</select></form></td>
       <td>{{ u.credits }}</td><td>{{ u.stars }}</td>
+      <td>{% set vip = (u.vip_until or 0) > now_ts %}{% if vip %}<span class="tag active">👑 VIP</span><br><span class="mut">till {{ u.vip_until|dt }}</span><br>{% endif %}
+        <form method="post" action="/admin/do" class="inl">{{ head('vip_give') }}<input type="hidden" name="uid" value="{{ u.id }}">
+          <input type="number" name="days" value="30" min="1" max="3650" style="width:80px" required> <button class="btn ok">{{ 'Add days' if vip else 'Give VIP' }}</button></form>
+        {% if vip %}<form method="post" action="/admin/do" class="inl" onsubmit="return confirm('Remove VIP from this user?')">{{ head('vip_remove') }}<input type="hidden" name="uid" value="{{ u.id }}"><button class="btn danger">Remove VIP</button></form>{% endif %}</td>
       <td><form method="post" action="/admin/do" class="inl">{{ head('user_adjust') }}<input type="hidden" name="uid" value="{{ u.id }}">
         <input type="number" name="credits" placeholder="± credits"> <input type="number" name="stars" placeholder="± Stars"> <button class="btn ok">Apply</button></form></td>
       <td><form method="post" action="/admin/do" class="inl"{% if not u.banned %} onsubmit="return confirm('Block this user?')"{% endif %}>
@@ -244,7 +248,7 @@
         <details><summary class="btn">Message</summary>
           <form method="post" action="/admin/do">{{ head('user_msg') }}<input type="hidden" name="uid" value="{{ u.id }}">
             <input name="text" placeholder="Message to this user…" style="min-width:220px" required><button class="btn ok">Send</button></form></details></td>
-    </tr>{% else %}<tr><td colspan="6" class="empty">No users found.</td></tr>{% endfor %}
+    </tr>{% else %}<tr><td colspan="7" class="empty">No users found.</td></tr>{% endfor %}
   </table></div>
 
 {% elif tab == 'settings' %}
