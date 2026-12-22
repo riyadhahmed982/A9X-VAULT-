@@ -682,6 +682,46 @@ def backup_resolve_path(p):
     return alt if os.path.exists(alt) else None
 
 
+# ছবি (লোগো, ব্যানার, ওয়েলকাম পিকচার) ডাটাবেসে নয়, ফোল্ডারে থাকে — তাই আলাদা করে ব্যাকআপে নিতে হয়।
+# boot restore অ্যাপের বাকি অংশ লোড হওয়ার আগেই চলে, তাই এখানে BANNER_* ব্যবহার করা হয়নি।
+BACKUP_MEDIA_RE = re.compile(r"^(welcome\.jpg|banners/[A-Za-z0-9_-]{1,40}\.(png|jpg|jpeg|webp|gif))$")
+
+
+def backup_media():
+    """{"banners/logo.png": base64, "welcome.jpg": base64}"""
+    paths = {}
+    bdir = os.path.join(DATA_DIR, "banners")
+    if os.path.isdir(bdir):
+        for n in sorted(os.listdir(bdir)):
+            paths["banners/" + n] = os.path.join(bdir, n)
+    for p in (os.path.join(DATA_DIR, "welcome.jpg"), os.path.join(BASE_DIR, "static", "welcome.jpg")):
+        if os.path.exists(p):
+            paths["welcome.jpg"] = p
+            break
+    out = {}
+    for name, p in paths.items():
+        if BACKUP_MEDIA_RE.match(name) and os.path.isfile(p):
+            with open(p, "rb") as fh:
+                out[name] = base64.b64encode(fh.read()).decode()
+    return out
+
+
+def backup_restore_media(media):
+    """ছবিগুলো ব্যাকআপের অবস্থায় ফিরিয়ে আনে। কয়টা ছবি বসানো হলো তা ফেরত দেয়।"""
+    blobs = {n: base64.b64decode(b) for n, b in media.items() if BACKUP_MEDIA_RE.match(n)}
+    bdir = os.path.join(DATA_DIR, "banners")
+    os.makedirs(bdir, exist_ok=True)
+    old = ["banners/" + n for n in os.listdir(bdir)] + ["welcome.jpg"]
+    for name, data in blobs.items():
+        with open(os.path.join(DATA_DIR, name), "wb") as fh:
+            fh.write(data)
+    for name in old:  # ব্যাকআপে ছিল না এমন ছবি সরানো হয় (restore-এর আগের কপি pre-restore ফাইলে থাকে)
+        p = os.path.join(DATA_DIR, name)
+        if name not in blobs and BACKUP_MEDIA_RE.match(name) and os.path.isfile(p):
+            os.remove(p)
+    return len(blobs)
+
+
 def backup_uploads_bytes():
     c = db_connect()
     try:
@@ -708,6 +748,8 @@ def _backup_write(path, include_files):
             json.dumps(BACKUP_FORMAT), int(time.time()), json.dumps(BRAND, ensure_ascii=False),
             "true" if include_files else "false"))
         json.dump(data, fh, ensure_ascii=False)
+        fh.write(',"media":')
+        json.dump(backup_media(), fh)
         if include_files:
             fh.write(',"files_data":{')
             first = True
@@ -817,6 +859,8 @@ def backup_restore_data(obj):
         file_rows = [dict(r) for r in c.execute("SELECT id,path FROM files")]
     finally:
         c.close()
+    if isinstance(obj.get("media"), dict):  # পুরনো ব্যাকআপে ছবি নেই, তখন এখনকার ছবিই থাকবে
+        backup_restore_media(obj["media"])
     blobs = obj.get("files_data") or {}
     restored = missing = 0
     for f in file_rows:
