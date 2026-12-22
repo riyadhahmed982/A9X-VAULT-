@@ -2956,6 +2956,7 @@ def admin():
         else:
             ctx["users"] = q("SELECT * FROM users ORDER BY created_at DESC LIMIT 50")
         ctx["q"] = s
+        ctx["now_ts"] = now()
     elif tab == "coinstar":
         ctx["rewards"] = {"given": one("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type='bonus' AND unit='stars'"),
                           "users": one("SELECT COUNT(DISTINCT user_id) FROM transactions WHERE type='bonus' AND unit='stars'")}
@@ -3195,6 +3196,24 @@ def admin_action(act, f):
         if f.get("role") in ("member", "reseller", "admin"):
             c.execute("UPDATE users SET role=? WHERE id=?", (f["role"], num(f.get("uid"), hi=10**15)))
             flash("Role updated.", "ok")
+    elif act in ("vip_give", "vip_remove"):
+        uid = num(f.get("uid"), hi=10**15)
+        row = db_one(c, "SELECT vip_until FROM users WHERE id=?", (uid,))
+        if not row:
+            raise ValueError("User not found.")
+        if act == "vip_remove":
+            c.execute("UPDATE users SET vip_until=0 WHERE id=?", (uid,))
+            _push(uid, "আপনার Premium VIP বন্ধ করা হয়েছে।")
+            flash("VIP removed.", "ok")
+        else:
+            raw = (f.get("days") or "").strip()
+            if not raw.isdigit() or not 1 <= int(raw) <= 3650:
+                raise ValueError("VIP days must be between 1 and 3650.")
+            days = int(raw)
+            # আগের VIP বাকি থাকলে তার সাথে দিন যোগ হয়
+            c.execute("UPDATE users SET vip_until=MAX(COALESCE(vip_until,0),?)+? WHERE id=?", (now(), days * 86400, uid))
+            _push(uid, f"👑 অভিনন্দন! অ্যাডমিন আপনাকে {days} দিনের Premium VIP দিয়েছেন।")
+            flash(f"VIP given for {days} days ✅", "ok")
     elif act == "user_ban":
         c.execute("UPDATE users SET banned=? WHERE id=?", (1 if f.get("flag") == "1" else 0, num(f.get("uid"), hi=10**15)))
         flash("Done.", "ok")
