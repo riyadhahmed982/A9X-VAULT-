@@ -493,22 +493,40 @@
   </table></div>
 
 {% elif tab == 'nchannel' %}
-  <h2>Notification Channel</h2>
-  <p class="mut">Every time a new file goes live in the Market, a premium post (file name, category, price, rating, description + <b>Buy Now</b> and <b>View Details</b> buttons) is sent to this channel automatically, with no delay. The same file is never posted twice. The bot must be an <b>admin</b> of the channel with the “Post messages” right.</p>
-  {% if nc.err %}<div class="flash err">⚠️ {{ nc.err }}{% if nc.time %} <span class="mut">· {{ nc.time|dt }}</span>{% endif %}</div>
-  {% elif nc.channel and nc.on %}<div class="flash ok">✅ Channel is ON — new files are posted to <b>{{ nc.channel }}</b>.{% if nc.info %} <span class="mut">{{ nc.info }}</span>{% endif %}</div>
-  {% elif nc.channel %}<div class="warn">Channel is saved but <b>OFF</b> — new files are not being posted.</div>
-  {% else %}<div class="warn">No channel yet. Add a Channel ID or @username below.</div>{% endif %}
-  <form class="row" method="post" action="/admin/do">{{ head('nc_save') }}
-    <label>Channel ID / Username<input name="channel" value="{{ nc.channel }}" placeholder="@a9xfiles or -1001234567890"></label>
-    <label>Status<select name="enabled"><option value="1" {{ 'selected' if nc.on }}>ON — post new files</option><option value="0" {{ 'selected' if not nc.on }}>OFF — don't post</option></select></label>
-    <button class="btn main">Save</button></form>
-  <p>{{ act('nc_test', 0, '🔔 Test Notification', 'ok') }} <span class="mut">Sends a test message to the saved channel (works even when the channel is OFF).</span></p>
-  <h3>Posted so far · {{ nc.posts }}</h3>
+  <h2>Notification Channels</h2>
+  <p class="mut">Every new file is posted to all <b>ON</b> channels at once, with <b>Buy Now</b> and <b>View Details</b> buttons. A channel with a wrong ID, or where the bot is not an admin, is skipped and its error is shown here.</p>
+  <form class="row" method="post" action="/admin/do">{{ head('nc_add') }}
+    <label>Channel ID / Username<input name="channel" placeholder="@a9xfiles or -1001234567890" required></label>
+    <button class="btn main">+ Add Channel</button></form>
   <div class="tbl"><table>
-    <tr><th>File</th><th>Posted</th></tr>
-    {% for r in nc.recent %}<tr><td><a href="/admin?tab=fm&view={{ r.file_id }}" style="color:var(--gold)">#{{ r.file_id }} {{ r.title or '(deleted file)' }}</a></td><td>{{ r.created_at|dt }}</td></tr>
-    {% else %}<tr><td colspan="2" class="empty">Nothing posted yet.</td></tr>{% endfor %}
+    <tr><th>Channel</th><th>ON / OFF</th><th>Posts</th><th></th></tr>
+    {% for r in nc.channels %}<tr><td><b>{{ r.title or r.chat_ref }}</b><br><span class="mut">{{ r.chat_ref }}</span>
+        {% if r.error %}<div class="flash err">⚠️ {{ r.error }} <span class="mut">· {{ r.error_at|dt }}</span></div>{% endif %}</td>
+      <td>{% if r.enabled %}{{ act('nc_off', r.id, '🟢 ON', 'ok') }}{% else %}{{ act('nc_on', r.id, '⚪ OFF') }}{% endif %}</td>
+      <td>{{ r.posts }}</td>
+      <td>{{ act('nc_test', r.id, 'Test') }}{{ act('nc_del', r.id, 'Delete', 'danger') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No channels yet. Add one above.</td></tr>{% endfor %}
+  </table></div>
+  <h3>Recently posted</h3>
+  <div class="tbl"><table>
+    <tr><th>File</th><th>Channels</th><th>Posted</th></tr>
+    {% for r in nc.recent %}<tr><td><a href="/admin?tab=fm&view={{ r.file_id }}" style="color:var(--gold)">#{{ r.file_id }} {{ r.title or '(deleted file)' }}</a></td><td>{{ r.n }}</td><td>{{ r.created_at|dt }}</td></tr>
+    {% else %}<tr><td colspan="3" class="empty">Nothing posted yet.</td></tr>{% endfor %}
+  </table></div>
+
+  <h2 style="margin-top:28px">Purchase / Sales Log Channel</h2>
+  <p class="mut">Every purchase (Credits, Stars or Free) is posted to all <b>ON</b> channels. The post shows the buyer’s name, username and User ID, so use a channel where that is OK.</p>
+  <form class="row" method="post" action="/admin/do">{{ head('sc_add') }}
+    <label>Channel ID / Username<input name="channel" placeholder="@a9xsales or -1001234567890" required></label>
+    <button class="btn main">+ Add Sales Channel</button></form>
+  <div class="tbl"><table>
+    <tr><th>Channel</th><th>ON / OFF</th><th>Posts</th><th></th></tr>
+    {% for r in nc.sales %}<tr><td><b>{{ r.title or r.chat_ref }}</b><br><span class="mut">{{ r.chat_ref }}</span>
+        {% if r.error %}<div class="flash err">⚠️ {{ r.error }} <span class="mut">· {{ r.error_at|dt }}</span></div>{% endif %}</td>
+      <td>{% if r.enabled %}{{ act('sc_off', r.id, '🟢 ON', 'ok') }}{% else %}{{ act('sc_on', r.id, '⚪ OFF') }}{% endif %}</td>
+      <td>{{ r.posts }}</td>
+      <td>{{ act('sc_test', r.id, 'Test') }}{{ act('sc_del', r.id, 'Delete', 'danger') }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No sales channels yet.</td></tr>{% endfor %}
   </table></div>
 
 {% elif tab == 'adsites' %}
