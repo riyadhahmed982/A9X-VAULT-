@@ -1318,7 +1318,7 @@ function adWatch() {
   try { const r = await api("/me"); S.me = r.user; S.cfg = r.cfg; document.title = r.cfg.brand; splashBrand(r.cfg); if (r.force && r.force.length) { showGate(r.force); return; } } catch (e) { $("#view").innerHTML = emptyBox(e.message); return; }
   const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param; if (sp === "wallet") S.tab = "wallet";
   await render(); startDropPolling();
-  const m = /^file[_-]?(\d+)$/.exec(sp || ""), qf = new URLSearchParams(location.search).get("file");   // "View Now" বাটন → সরাসরি ফাইল
+  const m = /^(?:file|buy)[_-]?(\d+)$/.exec(sp || ""), qf = new URLSearchParams(location.search).get("file");   // "View Now" বাটন → সরাসরি ফাইল
   const fid = +(qf || (m && m[1]) || 0); if (fid) openFile(fid);
 })();
 </script>
