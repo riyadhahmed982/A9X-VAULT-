@@ -30,6 +30,7 @@ import secrets
 import sqlite3
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
 import uuid
 from contextlib import contextmanager
@@ -103,7 +104,7 @@ def _b(key, default):
 
 # ============ ১. গোপন সেটিংস (.env থেকে আসে) ============
 BOT_TOKEN = _e("BOT_TOKEN", "123456:PUT-YOUR-BOT-TOKEN-HERE")
-BOT_USERNAME = _e("BOT_USERNAME", "your_bot_username")
+BOT_USERNAME = _e("BOT_USERNAME", "your_bot_username").strip().lstrip("@")
 BASE_URL = _e("BASE_URL", "https://yourdomain.com").rstrip("/")
 ADMIN_PASSWORD = _e("ADMIN_PASSWORD", "change-this-admin-password")
 SECRET_KEY = _e("SECRET_KEY", "change-this-to-a-long-random-text")
@@ -259,8 +260,6 @@ EDITABLE = [
     ("FORCE_AUTO_APPROVE", "bool", "Force-join: auto-approve join requests of private channels", "Force join"),
     ("NEW_FILE_NOTIFY", "bool", "New file alert: in-app popup + bell for all users", "Notifications"),
     ("NEW_FILE_TG_PUSH", "bool", "New file alert: also send a Telegram message from the bot", "Notifications"),
-    ("NC_CHANNEL", "str", "Notification channel — @username or chat ID (use the Notification Channel tab to test it)", "Notification Channel"),
-    ("NC_ENABLED", "bool", "Auto-post every new file to the notification channel", "Notification Channel"),
 ]
 EDIT_TYPE = {k: t for k, t, _, _ in EDITABLE}
 DEFAULTS = {k: globals()[k] for k, _, _, _ in EDITABLE}
@@ -282,8 +281,6 @@ def parse_setting(key, raw):
         return str(raw).strip().lower() in ("1", "true", "yes", "on")
     if typ == "str":
         v = str(raw).strip()
-        if key == "NC_CHANNEL":
-            return nc_norm_ref(v) if v else ""
         return v.lstrip("@") if key == "SUPPORT_USERNAME" else v
     if typ == "text":
         v = str(raw).strip()
@@ -502,6 +499,14 @@ CREATE TABLE IF NOT EXISTS referrals(referred_id INTEGER PRIMARY KEY, referrer_i
   created_at INTEGER, paid_at INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS ref_referrer ON referrals(referrer_id, status);
 CREATE TABLE IF NOT EXISTS channel_posts(file_id INTEGER PRIMARY KEY, chat_ref TEXT, message_id INTEGER DEFAULT 0, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS notify_channels(id INTEGER PRIMARY KEY AUTOINCREMENT, chat_ref TEXT UNIQUE COLLATE NOCASE,
+  title TEXT DEFAULT '', enabled INTEGER DEFAULT 1, error TEXT DEFAULT '', error_at INTEGER DEFAULT 0, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS channel_sends(file_id INTEGER, channel_id INTEGER, message_id INTEGER DEFAULT 0, created_at INTEGER,
+  PRIMARY KEY(file_id, channel_id));
+CREATE TABLE IF NOT EXISTS sales_channels(id INTEGER PRIMARY KEY AUTOINCREMENT, chat_ref TEXT UNIQUE COLLATE NOCASE,
+  title TEXT DEFAULT '', enabled INTEGER DEFAULT 1, error TEXT DEFAULT '', error_at INTEGER DEFAULT 0, created_at INTEGER);
+CREATE TABLE IF NOT EXISTS sales_sends(user_id INTEGER, file_id INTEGER, channel_id INTEGER, message_id INTEGER DEFAULT 0,
+  created_at INTEGER, PRIMARY KEY(user_id, file_id, channel_id));
 """
 
 
@@ -513,9 +518,23 @@ def db_connect():
     return c
 
 
+def nc_migrate(c):
+    """আগের একটাই চ্যানেল (NC_CHANNEL) নতুন তালিকায় আনে।"""
+    saved = {r[0]: r[1] for r in c.execute("SELECT key,value FROM settings WHERE key IN ('NC_CHANNEL','NC_ENABLED')")}
+    ref = (saved.get("NC_CHANNEL", NC_CHANNEL) or "").strip()
+    if not ref:
+        return
+    on = str(saved.get("NC_ENABLED", "1" if NC_ENABLED else "0")).lower() in ("1", "true", "yes", "on")
+    c.execute("INSERT OR IGNORE INTO notify_channels(chat_ref,enabled,created_at) VALUES(?,?,?)",
+              (ref, int(on), int(time.time())))
+
+
 def db_init():
     c = db_connect()
+    first_run = not c.execute("SELECT 1 FROM sqlite_master WHERE name='notify_channels'").fetchone()
     c.executescript(DB_SCHEMA)
+    if first_run:
+        nc_migrate(c)
     # পুরনো ডাটাবেসে নতুন কলাম যোগ (ডেসক্রিপশন, লাইভ ডেমো, টিউটোরিয়াল ভিডিও)
     have = {r[1] for r in c.execute("PRAGMA table_info(files)").fetchall()}
     for col in ("descr", "demo", "video"):
@@ -531,6 +550,8 @@ def db_init():
     for col in ("n_sound", "n_vibe", "n_push"):
         if col not in uh:
             c.execute(f"ALTER TABLE users ADD COLUMN {col} INTEGER DEFAULT 1")
+    if "first_name" not in uh:
+        c.execute("ALTER TABLE users ADD COLUMN first_name TEXT DEFAULT ''")
     # Coin → Star: পরের Star-এর জন্য জমা হওয়া Coin (০ থেকে COIN_STAR_COINS-1)
     if "coin_pool" not in uh:
         c.execute("ALTER TABLE users ADD COLUMN coin_pool INTEGER DEFAULT 0")
@@ -766,6 +787,8 @@ def backup_restore_data(obj):
         c.execute("BEGIN IMMEDIATE")
         try:
             for t in current:
+                if t in ("notify_channels", "channel_sends", "sales_channels", "sales_sends") and t not in obj["tables"]:
+                    continue  # পুরনো ব্যাকআপে এই টেবিল নেই, তাই এখনকার চ্যানেল তালিকা মুছব না
                 c.execute(f'DELETE FROM "{t}"')
             for t, rows in obj["tables"].items():
                 if t not in current or not isinstance(rows, list):
@@ -785,6 +808,8 @@ def backup_restore_data(obj):
                         t, ",".join('"%s"' % k for k in keys), ",".join("?" * len(keys))), [row[k] for k in keys])
                     n += 1
                 counts[t] = n
+            if "notify_channels" not in obj["tables"]:
+                nc_migrate(c)
             c.execute("COMMIT")
         except BaseException:
             c.execute("ROLLBACK")
@@ -1029,6 +1054,7 @@ def ensure_user(tu):
         c.execute("UPDATE users SET username=?,name=? WHERE id=?", (uname, name, uid))
         if uid in ADMIN_IDS and row["role"] != "admin":
             c.execute("UPDATE users SET role='admin' WHERE id=?", (uid,))
+    c.execute("UPDATE users SET first_name=? WHERE id=?", ((tu.get("first_name") or "").strip(), uid))
     return db_one(c, "SELECT * FROM users WHERE id=?", (uid,))
 
 
@@ -1338,6 +1364,18 @@ def on_admin_cmd(m):
         tg_send_message(m["chat"]["id"], "🛡 <b>Admin Panel</b>\nনিচের বাটনে চাপ দিলে প্যানেল বটের ভেতরেই খুলবে।", admin_kb())
 
 
+def on_start_file(chat_id, kind, fid):
+    """/start buy_<id> বা file_<id> → ওই ফাইলের পেজ খোলার বাটন। এখানে নিজে থেকে কোনো ক্রেডিট কাটে না।"""
+    from html import escape
+    f = db_one(db_get(), "SELECT id,title FROM files WHERE id=? AND status='active'", (fid,))
+    if not f:
+        tg_send_message(chat_id, "❌ This file is no longer available", tg_open_kb("Open " + BRAND))
+        return
+    label = "🛒 Buy Now" if kind == "buy" else "👀 View Details"
+    tg_send_message(chat_id, f"📁 <b>{escape(f['title'])}</b>", {"inline_keyboard": [[
+        tg_btn(label, "success", web_app={"url": f"{BASE_URL}/app?file={fid}"})]]})
+
+
 def on_start(m):
     tu = m["from"]
     arg = (m.get("text", "").split(maxsplit=1) + [""])[1].strip()
@@ -1354,6 +1392,10 @@ def on_start(m):
         referrer = db_one(c, "SELECT id,banned FROM users WHERE id=?", (ref,))
         if referrer and ref != u["id"] and not referrer["banned"]:
             ref_register(c, ref, u)  # রিওয়ার্ড এখনই নয়: বন্ধু প্রথম Daily bonus ক্লেম করলে ref_approve() দেবে
+    deep = re.fullmatch(r"(buy|file)_(\d{1,12})", arg)
+    if deep:
+        on_start_file(m["chat"]["id"], deep.group(1), int(deep.group(2)))
+        return
     kb = {"inline_keyboard": [
         [tg_btn("Open " + BRAND, "primary", web_app={"url": BASE_URL + "/app"})],
         [tg_btn("Support", "success", url="https://t.me/" + SUPPORT_USERNAME)]]}
@@ -1413,6 +1455,8 @@ def on_paid(m):
             return  # একই পেমেন্ট দ্বিতীয়বার এলে কিছু করা হবে না
         p = db_one(c, "SELECT * FROM payments WHERE id=?", (int(pid[1:]),))
         out = fulfill(c, p, charge)
+    if p["kind"] == "filestars":
+        sale_hook(p["user_id"], out["file"], "stars", p["stars"])
     if out.get("msg"):
         tg_send_message(p["user_id"], out["msg"], tg_open_kb("Open " + BRAND))
     if out.get("file"):
@@ -1678,6 +1722,8 @@ def buy_with_credits(u, f):
         c.execute("INSERT INTO purchases(user_id,file_id,created_at) VALUES(?,?,?)", (u["id"], fid, now()))
         c.execute("UPDATE files SET downloads=downloads+1 WHERE id=?", (fid,))
         add_xp(c, u["id"], "purchase")
+    free = f["price_cr"] <= 0 and f["price_stars"] <= 0
+    sale_hook(u["id"], fid, "free" if free else "credits", price)
     if bonus:  # কমিট হয়ে যাওয়ার পর সেলারকে টেলিগ্রামেও জানানো (ব্যর্থ হলে বিক্রি আটকাবে না)
         try:
             tg_send_message(f["seller_id"], f"🎉 <b>You Earned {bonus} Stars!</b>")
@@ -1745,12 +1791,6 @@ def nc_check(ref):
     return True, title
 
 
-def nc_state(c, err="", info=""):
-    """শেষ ফলাফল (এরর বা সফল) অ্যাডমিন প্যানেলে দেখানোর জন্য রাখে।"""
-    for k, v in (("nc_err", err), ("nc_info", info), ("nc_time", str(now()))):
-        c.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (k, v))
-
-
 def nc_price(f):
     if f["price_cr"] > 0:
         return f"{f['price_cr']:,} Credits"
@@ -1759,62 +1799,179 @@ def nc_price(f):
     return "FREE"
 
 
+def nc_rating_line(f):
+    cnt = f.get("rating_cnt") or 0
+    if not cnt:
+        return "⭐ <b>New Drop • Be First To Rate!</b>"
+    avg = f["rating_sum"] / cnt
+    stars = "⭐" * max(1, min(5, int(avg + 0.5)))
+    return f"⭐ <b>Rating:</b> {stars} {avg:.1f} ({cnt} review{'s' if cnt != 1 else ''})"
+
+
 def nc_text(f):
     from html import escape
-    cnt = f.get("rating_cnt") or 0
-    rating = f"{f['rating_sum'] / cnt:.1f}/5 ({cnt})" if cnt else "New · not rated yet"
-    d = " ".join((f.get("descr") or "").split())
-    if len(d) > 160:
-        d = d[:160].rsplit(" ", 1)[0] + "…"
+    d = (f.get("descr") or "").strip()[:600]
     d = escape(d) if d else "Premium file from " + escape(BRAND) + "."
-    return (f"<b>🔥 NEW FILE DROPPED! 🔥</b>\n<i>{escape(BRAND)} - Premium Collection</i>\n\n"
+    links = ""
+    if (f.get("demo") or "").strip():
+        links += f"🎬 <b>Live Demo:</b> {escape(f['demo'].strip())}\n"
+    if (f.get("video") or "").strip():
+        links += f"📺 <b>Tutorial:</b> {escape(f['video'].strip())}\n"
+    return (f"<b>👑 {escape(BRAND)} 👑</b>\n"
+            f"<b>🔥 NEW FILE DROPPED! 🔥</b>\n"
+            f"<i>Premium Collection • Limited Drop</i>\n\n"
             f"━━━━━━━━━━━━━━━━\n"
             f"📁 <b>File Name:</b> {escape(f['title'])}\n"
-            f"📂 <b>Category:</b> {TYPE_EMOJI.get(f['ftype'], '📦')} {escape(f['ftype'] or 'FILE')}\n"
+            f"📂 <b>Category:</b> {escape(f['ftype'] or 'FILE')}\n"
             f"💰 <b>Price:</b> {nc_price(f)}\n"
-            f"⭐ <b>Rating:</b> {rating}\n\n\n"
+            f"{nc_rating_line(f)}\n"
+            f"📥 <b>Downloads:</b> {f.get('downloads') or 0:,}\n"
+            f"👤 <b>Seller:</b> {escape(f.get('seller_name') or BRAND)}\n\n"
             f"📝 <b>Description:</b>\n{d}\n\n"
-            f"━━━━━━━━━━━━━━━━\n"
-            f"👇 নিচের বাটনে ক্লিক করে এখনই দেখে নাও!")
+            + (links + "\n" if links else "")
+            + "━━━━━━━━━━━━━━━━")
 
 
 def nc_kb(f):
-    """চ্যানেলের পোস্টের ২টা বাটন। Telegram চ্যানেলে web_app বাটন চলে না (শুধু প্রাইভেট চ্যাটে), তাই View Details হলো
-    Mini App-এর সরাসরি লিংক (t.me/বট?startapp=file_ID) — চাপলে অ্যাপ ওই ফাইলেই খোলে।"""
+    """চ্যানেল পোস্টের ২টা URL বাটন। দুটোই Mini App-কে সরাসরি ওই ফাইলে খোলে (startapp)।"""
     fid = int(f["id"])
-    buy = ("🛒 Get Now - FREE" if nc_price(f) == "FREE" else f"🛒 Buy Now - {nc_price(f)}")
+    link = f"https://t.me/{BOT_USERNAME}?startapp="
+    buy = "🛒 Get Now - FREE" if nc_price(f) == "FREE" else f"🛒 Buy Now - {nc_price(f)}"
     return {"inline_keyboard": [
-        [tg_btn(buy, "success", callback_data=f"buy_{fid}")],
-        [tg_btn("👀 View Details", "primary", url=f"https://t.me/{BOT_USERNAME}?startapp=file_{fid}")]]}
+        [tg_btn(buy, "success", url=f"{link}buy_{fid}")],
+        [tg_btn("👀 View Details", "primary", url=f"{link}file_{fid}")]]}
+
+
+def nc_send(ref, text, kb=None):
+    """একটা চ্যানেলে পাঠায়। ফেরত: (ok, message_id, শিরোনাম, এরর)।"""
+    try:
+        ok, info = nc_check(ref)
+        if not ok:
+            return False, 0, "", info
+        r = tg_send_message_retry(ref, text, kb)
+        if r.get("ok"):
+            return True, r["result"]["message_id"], info, ""
+        return False, 0, info, nc_error_text(r.get("description"))
+    except Exception as e:
+        app.logger.exception("channel send failed: %s", ref)
+        return False, 0, "", f"Send failed: {type(e).__name__}"
+
+
+def nc_record(c, chid, ok, title, err, table="notify_channels"):
+    """চ্যানেলের শেষ ফলাফল অ্যাডমিন প্যানেলে দেখানোর জন্য রাখে।"""
+    c.execute(f"UPDATE {table} SET title=CASE WHEN ?!='' THEN ? ELSE title END, error=?, error_at=? WHERE id=?",
+              (title, title, "" if ok else err, 0 if ok else now(), chid))
 
 
 def channel_post_file(fid):
-    """ফাইল লাইভ হওয়া মাত্র নোটিফিকেশন চ্যানেলে পোস্ট (কোনো delay নেই)। চ্যানেল OFF হলে কিছুই হয় না।
-    channel_posts টেবিলের কারণে একই ফাইল দ্বিতীয়বার পোস্ট হয় না। ব্যর্থ হলে এরর অ্যাডমিন প্যানেলে দেখায়।"""
+    """ফাইল লাইভ হলে ON থাকা সব চ্যানেলে একসাথে পোস্ট। যেটায় সমস্যা, সেটা বাদ পড়ে ও প্যানেলে এরর দেখায়।
+    channel_sends টেবিলের কারণে একই ফাইল একই চ্যানেলে দুইবার যায় না।"""
     try:
-        ref = NC_CHANNEL
-        if not NC_ENABLED or not ref:
-            return
         c = db_connect()
         try:
-            f = db_one(c, "SELECT * FROM files WHERE id=? AND status='active'", (fid,))
+            f = db_one(c, "SELECT f.*, u.name AS seller_name FROM files f LEFT JOIN users u ON u.id=f.seller_id "
+                          "WHERE f.id=? AND f.status='active'", (fid,))
             if not f:
                 return
-            # আগে "দাবি" করে নিই — একসাথে দুটো থ্রেড এলেও একটাই পোস্ট করবে
-            if c.execute("INSERT OR IGNORE INTO channel_posts(file_id,chat_ref,message_id,created_at) VALUES(?,?,0,?)",
-                         (fid, ref, now())).rowcount == 0:
+            todo = [ch for ch in db_rows(c, "SELECT id,chat_ref FROM notify_channels WHERE enabled=1 ORDER BY id")
+                    if c.execute("INSERT OR IGNORE INTO channel_sends(file_id,channel_id,message_id,created_at) "
+                                 "VALUES(?,?,0,?)", (fid, ch["id"], now())).rowcount]
+            if not todo:
                 return
-            r = tg_send_message(ref, nc_text(f), nc_kb(f))
-            if r.get("ok"):
-                c.execute("UPDATE channel_posts SET message_id=? WHERE file_id=?", (r["result"]["message_id"], fid))
-                nc_state(c, "", f"Last post: #{fid} {f['title'][:40]}")
-            else:
-                c.execute("DELETE FROM channel_posts WHERE file_id=? AND message_id=0", (fid,))
-                nc_state(c, nc_error_text(r.get("description")), "")
+            text, kb = nc_text(f), nc_kb(f)
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                jobs = {pool.submit(nc_send, ch["chat_ref"], text, kb): ch["id"] for ch in todo}
+                for job in as_completed(jobs):
+                    chid, (ok, mid, title, err) = jobs[job], job.result()
+                    if ok:
+                        c.execute("UPDATE channel_sends SET message_id=? WHERE file_id=? AND channel_id=?", (mid, fid, chid))
+                    else:
+                        c.execute("DELETE FROM channel_sends WHERE file_id=? AND channel_id=?", (fid, chid))
+                    nc_record(c, chid, ok, title, err)
         finally:
             c.close()
     except Exception:
         app.logger.exception("channel_post_file failed")
+
+
+# ---------------------------------------------------------------- Purchase / Sales Log Channel
+PAY_METHODS = {
+    "credits": ("💰", "Credits", "এই User Credit দিয়ে File কিনেছে"),
+    "stars": ("⭐", "Telegram Stars", "এই User Stars দিয়ে File কিনেছে"),
+    "free": ("🎁", "Free Claim", "এই User Free তে File নিয়েছে"),
+}
+
+
+def sale_text(f, u, method, paid, ts):
+    from html import escape
+    icon, label, note = PAY_METHODS[method]
+    first = escape(((u.get("first_name") or u.get("name") or "User").strip())[:64])
+    uname = "@" + escape(u["username"]) if u.get("username") else "No Username"
+    amount = "FREE" if method == "free" else f"{paid:,} {'Stars' if method == 'stars' else 'Credits'}"
+    when = datetime.datetime.fromtimestamp(ts, datetime.timezone(datetime.timedelta(hours=6))).strftime("%d %b %Y, %I:%M %p")
+    return (f"<b>💰 NEW PURCHASE! 💰</b>\n"
+            f"<b>👑 {escape(BRAND)} 👑</b>\n"
+            f"<i>Someone Just Unlocked Premium!</i>\n\n"
+            f"━━━━━━━━━━━━━━━━\n"
+            f"📁 <b>File Name:</b> {escape(f['title'])}\n"
+            f"📂 <b>Category:</b> {escape(f['ftype'] or 'FILE')}\n\n"
+            f"👤 <b>Buyer Name:</b> {first}\n"
+            f"🆔 <b>Username:</b> {uname}\n"
+            f"🔢 <b>User ID:</b> <code>{int(u['id'])}</code>\n\n"
+            f"{icon} <b>Payment Method:</b> {label}\n"
+            f"💰 <b>Paid:</b> {amount}\n"
+            f"⏰ <b>Time:</b> {when} (Dhaka Time)\n"
+            f"{icon} {note}\n\n"
+            f"━━━━━━━━━━━━━━━━\n"
+            f"🔥 <b>{first} এই File টা কিনে ফেলছে!</b>\n"
+            f"তুমি এখনো কিনো নাই? 👇")
+
+
+def sale_kb(f):
+    fid = int(f["id"])
+    link = f"https://t.me/{BOT_USERNAME}?startapp="
+    price = nc_price(f)
+    buy = "🛒 Get This File - FREE" if price == "FREE" else f"🛒 Buy This File - {price}"
+    return {"inline_keyboard": [
+        [tg_btn(buy, "success", url=f"{link}buy_{fid}")],
+        [tg_btn("👀 View File", "primary", url=f"{link}file_{fid}")]]}
+
+
+def sale_post(uid, fid, method, paid):
+    """কেনা সম্পন্ন হলে ON থাকা সব Sales Channel-এ পোস্ট। একই কেনা একই চ্যানেলে দুইবার যায় না।"""
+    try:
+        c = db_connect()
+        try:
+            f = db_one(c, "SELECT * FROM files WHERE id=?", (fid,))
+            u = db_one(c, "SELECT * FROM users WHERE id=?", (uid,))
+            bought = db_one(c, "SELECT created_at FROM purchases WHERE user_id=? AND file_id=?", (uid, fid))
+            if not f or not u or not bought:
+                return
+            todo = [ch for ch in db_rows(c, "SELECT id,chat_ref FROM sales_channels WHERE enabled=1 ORDER BY id")
+                    if c.execute("INSERT OR IGNORE INTO sales_sends(user_id,file_id,channel_id,created_at) "
+                                 "VALUES(?,?,?,?)", (uid, fid, ch["id"], now())).rowcount]
+            if not todo:
+                return
+            text, kb = sale_text(f, u, method, paid, bought["created_at"]), sale_kb(f)
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                jobs = {pool.submit(nc_send, ch["chat_ref"], text, kb): ch["id"] for ch in todo}
+                for job in as_completed(jobs):
+                    chid, (ok, mid, title, err) = jobs[job], job.result()
+                    if ok:
+                        c.execute("UPDATE sales_sends SET message_id=? WHERE user_id=? AND file_id=? AND channel_id=?",
+                                  (mid, uid, fid, chid))
+                    else:
+                        c.execute("DELETE FROM sales_sends WHERE user_id=? AND file_id=? AND channel_id=?", (uid, fid, chid))
+                    nc_record(c, chid, ok, title, err, "sales_channels")
+        finally:
+            c.close()
+    except Exception:
+        app.logger.exception("sale_post failed")
+
+
+def sale_hook(uid, fid, method, paid):
+    """আলাদা থ্রেডে, যাতে কেনা বা ফাইল পাঠানো দেরি না হয়।"""
+    threading.Thread(target=sale_post, args=(uid, fid, method, paid), daemon=True).start()
 
 
 def new_file_hooks(fid):
@@ -1963,7 +2120,7 @@ def api_notify_settings(u):
 def api_file_one(u, fid):
     r = file_list(u, " AND f.id=:fid", {"fid": fid}, limit=1)
     if not r:
-        raise ApiError("This file is no longer available.", 404)
+        raise ApiError("❌ This file is no longer available", 404)
     return {"file": r[0]}
 
 
@@ -2849,12 +3006,14 @@ def admin():
     elif tab == "force":
         ctx["rows"] = q("SELECT f.*,(SELECT COUNT(*) FROM force_requests r WHERE r.force_id=f.id) AS reqs FROM force_channels f ORDER BY id DESC")
     elif tab == "nchannel":
-        st = {r[0]: r[1] for r in c.execute("SELECT key,value FROM settings WHERE key IN ('nc_err','nc_info','nc_time')").fetchall()}
-        ctx["nc"] = {"channel": NC_CHANNEL, "on": NC_ENABLED, "err": st.get("nc_err", ""), "info": st.get("nc_info", ""),
-                     "time": int(st.get("nc_time") or 0), "bot": BOT_USERNAME,
-                     "posts": one("SELECT COUNT(*) FROM channel_posts WHERE message_id>0"),
-                     "recent": q("SELECT p.file_id,p.created_at,f.title FROM channel_posts p LEFT JOIN files f ON f.id=p.file_id "
-                                 "WHERE p.message_id>0 ORDER BY p.created_at DESC LIMIT 10")}
+        ctx["nc"] = {"bot": BOT_USERNAME,
+                     "channels": q("SELECT n.*,(SELECT COUNT(*) FROM channel_sends s WHERE s.channel_id=n.id AND s.message_id>0) AS posts "
+                                   "FROM notify_channels n ORDER BY n.id"),
+                     "recent": q("SELECT s.file_id, MAX(s.created_at) AS created_at, COUNT(*) AS n, f.title FROM channel_sends s "
+                                 "LEFT JOIN files f ON f.id=s.file_id WHERE s.message_id>0 GROUP BY s.file_id "
+                                 "ORDER BY created_at DESC LIMIT 10"),
+                     "sales": q("SELECT n.*,(SELECT COUNT(*) FROM sales_sends s WHERE s.channel_id=n.id AND s.message_id>0) AS posts "
+                                "FROM sales_channels n ORDER BY n.id")}
     elif tab == "banners":
         vers = banner_versions()
         ctx["slots"] = [{"slot": s, "label": l, "v": vers.get(s)} for s, l in BANNER_SLOTS]
@@ -2939,6 +3098,9 @@ def delete_file_forever(c, fid):
         for tbl in ("purchases", "saved", "ratings", "reports"):
             c.execute(f"DELETE FROM {tbl} WHERE file_id=?", (fid,))
         c.execute("DELETE FROM notifications WHERE file_id=?", (fid,))
+        c.execute("DELETE FROM channel_sends WHERE file_id=?", (fid,))
+        c.execute("DELETE FROM channel_posts WHERE file_id=?", (fid,))
+        c.execute("DELETE FROM sales_sends WHERE file_id=?", (fid,))
         c.execute("DELETE FROM files WHERE id=?", (fid,))
     p = backup_resolve_path(f["path"])
     if p and os.path.abspath(p).startswith(os.path.abspath(UPLOAD_DIR)):
@@ -3094,30 +3256,52 @@ def admin_action(act, f):
                           (ref, title, kind, link or None, "active", now()))
                 _force_ok.clear()
                 flash("Force-join channel added.", "ok")
-    elif act == "nc_save":
-        raw, want_on = f.get("channel", "").strip(), f.get("enabled") == "1"
-        ref = nc_norm_ref(raw) if raw else ""  # ভুল ফরম্যাট হলে ValueError → প্যানেলে লাল এরর
-        if want_on and not ref:
-            raise ValueError("Add a Channel ID / Username before turning the channel ON.")
-        save_settings({"NC_CHANNEL": ref, "NC_ENABLED": "1" if want_on else "0"})
-        if ref:
-            ok, info = nc_check(ref)
-            nc_state(c, "" if ok else info, ("Connected: " + info) if ok else "")
-            flash(("Saved. Channel connected ✅ — " + info) if ok else "Saved, but: " + info,
-                  "ok" if ok else "err")
-        else:
-            nc_state(c, "", "")
-            flash("Saved. No channel set.", "ok")
+    elif act == "nc_add":
+        ref = nc_norm_ref(f.get("channel", ""))  # ভুল ফরম্যাট হলে ValueError → প্যানেলে লাল এরর
+        cur = c.execute("INSERT OR IGNORE INTO notify_channels(chat_ref,created_at) VALUES(?,?)", (ref, now()))
+        if not cur.rowcount:
+            raise ValueError(ref + " is already in the list.")
+        ok, info = nc_check(ref)
+        nc_record(c, cur.lastrowid, ok, info if ok else "", "" if ok else info)
+        flash(f"Channel added ✅ — {info}" if ok else f"Channel added, but: {info}", "ok" if ok else "err")
+    elif act in ("nc_on", "nc_off"):
+        c.execute("UPDATE notify_channels SET enabled=? WHERE id=?", (int(act == "nc_on"), rid))
+        flash("Channel is now " + ("ON." if act == "nc_on" else "OFF."), "ok")
+    elif act == "nc_del":
+        c.execute("DELETE FROM notify_channels WHERE id=?", (rid,))
+        c.execute("DELETE FROM channel_sends WHERE channel_id=?", (rid,))
+        flash("Channel removed.", "ok")
     elif act == "nc_test":
-        if not NC_CHANNEL:
-            raise ValueError("Add a Channel ID / Username first, then press Save.")
-        ok, info = nc_check(NC_CHANNEL)
-        if ok:
-            r = tg_send_message(NC_CHANNEL, f"✅ <b>TEST NOTIFICATION</b>\n<i>{html_escape(BRAND)} - Premium Collection</i>\n\n"
-                                            "Channel connected successfully. New files will be posted here automatically.")
-            ok, info = bool(r.get("ok")), ("" if r.get("ok") else nc_error_text(r.get("description")))
-        nc_state(c, "" if ok else info, "Test message delivered" if ok else "")
-        flash("Test notification sent ✅ — check your channel." if ok else info, "ok" if ok else "err")
+        ch = db_one(c, "SELECT * FROM notify_channels WHERE id=?", (rid,))
+        if not ch:
+            raise ValueError("Channel not found.")
+        ok, _, title, err = nc_send(ch["chat_ref"], f"✅ <b>TEST NOTIFICATION</b>\n<i>{html_escape(BRAND)} - Premium Collection</i>\n\n"
+                                                    "Channel connected successfully. New files will be posted here automatically.")
+        nc_record(c, rid, ok, title, err)
+        flash("Test notification sent ✅ — check your channel." if ok else f"{ch['chat_ref']}: {err}", "ok" if ok else "err")
+    elif act == "sc_add":
+        ref = nc_norm_ref(f.get("channel", ""))
+        cur = c.execute("INSERT OR IGNORE INTO sales_channels(chat_ref,created_at) VALUES(?,?)", (ref, now()))
+        if not cur.rowcount:
+            raise ValueError(ref + " is already in the sales list.")
+        ok, info = nc_check(ref)
+        nc_record(c, cur.lastrowid, ok, info if ok else "", "" if ok else info, "sales_channels")
+        flash(f"Sales channel added ✅ — {info}" if ok else f"Sales channel added, but: {info}", "ok" if ok else "err")
+    elif act in ("sc_on", "sc_off"):
+        c.execute("UPDATE sales_channels SET enabled=? WHERE id=?", (int(act == "sc_on"), rid))
+        flash("Sales channel is now " + ("ON." if act == "sc_on" else "OFF."), "ok")
+    elif act == "sc_del":
+        c.execute("DELETE FROM sales_channels WHERE id=?", (rid,))
+        c.execute("DELETE FROM sales_sends WHERE channel_id=?", (rid,))
+        flash("Sales channel removed.", "ok")
+    elif act == "sc_test":
+        ch = db_one(c, "SELECT * FROM sales_channels WHERE id=?", (rid,))
+        if not ch:
+            raise ValueError("Channel not found.")
+        ok, _, title, err = nc_send(ch["chat_ref"], f"✅ <b>TEST — SALES LOG</b>\n<i>{html_escape(BRAND)}</i>\n\n"
+                                                    "Channel connected successfully. New purchases will be posted here.")
+        nc_record(c, rid, ok, title, err, "sales_channels")
+        flash("Test message sent ✅ — check your channel." if ok else f"{ch['chat_ref']}: {err}", "ok" if ok else "err")
     elif act in ("force_on", "force_off"):
         c.execute("UPDATE force_channels SET status=? WHERE id=?", ("active" if act == "force_on" else "off", rid))
         _force_ok.clear()
